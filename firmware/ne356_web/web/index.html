@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>NE356 — bus monitor</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--tx:#16191d;--mu:#56606b;--bd:#d3d8de;--ac:#0b62c4;--ok:#146c43;--okb:#e2f3e9;--wa:#7d5200;--wab:#fff1d0;--ba:#b42318;--bab:#fde7e4;--b1:#f47230;--b2:#257de0;--wat:#257de0;--mai:#f2a600;--gry:#ec4647;--mk:#ffe27a;--led:#f5b800;color-scheme:light dark;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#191c22;--tx:#e8eaed;--mu:#a3acb7;--bd:#323840;--ac:#6cb0ff;--ok:#5fd394;--okb:#12301f;--wa:#f2c15b;--wab:#382a0a;--ba:#ff7b72;--bab:#3d1513;--b1:#e76624;--b2:#338ced;--wat:#338ced;--mai:#d28e05;--gry:#eb6263;--mk:#6b5300;--led:#ffcf33}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:8px 12px 0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:1.15rem;margin:0}
+.ro{margin:4px 0;font-size:.85rem;color:var(--mu)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 8px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;padding:10px 10px 8px;min-height:44px;color:var(--mu);font-weight:600}
+nav button[aria-selected=true]{color:var(--tx);border-bottom-color:var(--ac)}
+main{max-width:1100px;margin:0 auto;padding:12px}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:0 0 6px;font-weight:700}
+h2 small{text-transform:none;letter-spacing:0;font-weight:500}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.wide{grid-column:1/-1}
+.big{font-size:1.75rem;font-weight:650;margin:0;line-height:1.2;font-variant-numeric:tabular-nums}
+.muted,.hint{color:var(--mu);font-size:.86rem;margin:4px 0 0}
+p{margin:6px 0}
+button,.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer;text-decoration:none;gap:6px}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--ac);border-color:var(--ac);color:var(--card);font-weight:600}
+.danger{background:var(--ba);border-color:var(--ba);color:var(--card);font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:.88rem;background:var(--bd);color:var(--tx)}
+.ok{background:var(--okb);color:var(--ok)}.warn{background:var(--wab);color:var(--wa)}.bad{background:var(--bab);color:var(--ba)}.idle{background:var(--bd);color:var(--tx)}
+.banner{padding:9px 12px;border-radius:10px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.gauge{display:flex;gap:4px;margin:6px 0}
+.gauge i{flex:1;height:16px;border-radius:4px;background:var(--bd)}
+.gauge i.on{background:var(--wat)}
+.bar{height:8px;border-radius:4px;background:var(--bd);margin:8px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:4px;transition:width .4s}
+.bar i.w{background:var(--mai)}.bar i.b{background:var(--ba)}
+.card.alert{border-color:var(--ba);background:var(--bab)}
+.card.alert .big{color:var(--ba)}
+.leds{list-style:none;padding:0;margin:4px 0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.leds li{display:flex;align-items:center;gap:10px}
+.leds li::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--bd);border:1px solid var(--mu);flex:none}
+.leds li.on::before{background:var(--led);border-color:var(--led);box-shadow:0 0 8px var(--led)}
+.leds small{color:var(--mu)}
+.leds.cmd{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.leds li{min-width:0}.leds li button{margin-left:auto;flex:none;min-height:34px;padding:4px 12px}
+.fr.tx .d,.fr.tx .k{color:var(--wa)}.fr.scr{opacity:.75}.fr.scr .d{font-style:italic}
+.ro.w{color:var(--wa);font-weight:600}
+.scr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.scr b{font-weight:600}
+body.off main .card{opacity:.55}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem}
+.log{list-style:none;margin:0;padding:0}
+.log li{padding:7px 2px;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.log time{font-family:ui-monospace,Menlo,monospace;font-size:.82rem;color:var(--mu)}
+.log li.al{color:var(--ba);font-weight:600}
+.tag{font-size:.72rem;padding:1px 7px;border-radius:99px;background:var(--bd);color:var(--tx)}
+.frames{max-height:68vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.fr{display:flex;gap:10px;white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--bd)}
+.fr span:first-child{color:var(--mu)}
+.fr .d{font-weight:700;width:2.6em}
+.fr.req .d{color:var(--ac)}.fr.rep .d{color:var(--ok)}.fr.bad .d,.fr.bad .h{color:var(--ba)}
+.fr .k{color:var(--mu);min-width:9em}
+.fr.gap{color:var(--wa);justify-content:center;font-style:italic}
+mark{background:var(--mk);color:inherit;border-radius:3px}
+.k1{display:inline-block;padding:0 6px;border-radius:4px;font-weight:700}
+.chart{position:relative;margin-top:6px}
+#hSvg{display:block;width:100%;touch-action:pan-y;user-select:none}
+#hSvg text{fill:var(--mu);font-size:11px}
+#hSvg .gl{stroke:var(--bd);stroke-width:1}
+#hSvg .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 9px;font-size:.82rem;box-shadow:0 4px 14px #0003;min-width:140px;line-height:1.35}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:.84rem;color:var(--mu);align-items:center}
+.lg i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--card);border-color:var(--ac)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--bd);vertical-align:top;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mu)}
+td{word-break:break-word}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.cells span{display:flex;flex-direction:column;align-items:center;border:1px solid var(--bd);border-radius:6px;padding:2px 5px;min-width:2.6em}
+.cells small{font-size:.68rem;color:var(--mu)}
+fieldset{border:1px solid var(--bd);border-radius:12px;margin:0 0 12px;padding:10px 14px;background:var(--card)}
+legend{font-weight:650;padding:0 6px}
+.f{margin:8px 0 12px}
+.f label{display:block;font-weight:550;margin-bottom:3px}
+label.chk{display:flex;gap:10px;align-items:center}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-height:42px;width:100%}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--ac)}
+input[type=file]{padding:6px;background:none}
+input[aria-invalid=true]{border-color:var(--ba);box-shadow:0 0 0 1px var(--ba)}
+.err{display:block;color:var(--ba);font-size:.85rem;font-weight:600}
+.hint{display:block}
+.rb{font-weight:500;color:var(--wa);font-size:.78rem}
+.nets{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+.nets button{width:100%;justify-content:space-between;text-align:left}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0;border-top:1px solid var(--bd)}
+progress{width:100%;height:14px;margin:8px 0}
+dialog{border:1px solid var(--bd);border-radius:14px;padding:18px;width:min(92vw,430px);background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:1.05rem;text-transform:none;letter-spacing:0;color:var(--tx)}
+dialog menu{display:flex;flex-direction:row-reverse;gap:8px;padding:0;margin:16px 0 0;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:4px 0}
+dt{color:var(--mu)}dd{margin:0;font-variant-numeric:tabular-nums}
+#lang{width:auto;min-height:34px;padding:2px 8px;margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>NE356</h1><span id="conn" class="pill idle" role="status" aria-live="polite">Connecting…</span><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option></select></div>
+ <p class="ro" id="roBan">Read only — this device sends nothing on the bus</p>
+ <div id="offBar" class="banner bad" role="alert" hidden>Disconnected: the device no longer answers. Check that the phone is still connected to its Wi-Fi access point.</div>
+ <div id="rbBar" class="banner warn" hidden><span>A restart is needed to apply the settings.</span><button id="rbNow" class="pri">Restart now</button></div>
+ <nav role="tablist" aria-label="Sections">
+  <button role="tab" id="t-dash" aria-controls="p-dash">Dashboard</button>
+  <button role="tab" id="t-hist" aria-controls="p-hist">History</button>
+  <button role="tab" id="t-log" aria-controls="p-log">Log</button>
+  <button role="tab" id="t-frames" aria-controls="p-frames">Frames</button>
+  <button role="tab" id="t-diag" aria-controls="p-diag">Diagnostics</button>
+  <button role="tab" id="t-set" aria-controls="p-set">Settings</button>
+  <button role="tab" id="t-sys" aria-controls="p-sys">System</button>
+ </nav>
+</header>
+<main>
+<noscript><p class="banner bad">This page needs JavaScript.</p></noscript>
+
+<section id="p-setup" hidden>
+ <form id="wForm" novalidate>
+  <p class="banner warn">Setup: this Wi-Fi network is open during the configuration. Choose how the device connects and your passwords; it will then restart with a protected network.</p>
+  <fieldset><legend>Connection</legend>
+   <div class="f"><label class="chk"><input type="radio" name="wMode" value="ap" checked> Create the device’s own Wi-Fi network</label><small class="hint">The phone connects directly to the device (in the van, no router).</small></div>
+   <div class="f"><label class="chk"><input type="radio" name="wMode" value="sta"> Join an existing Wi-Fi</label><small class="hint">Router, 4G router or the phone’s hotspot.</small></div>
+  </fieldset>
+  <fieldset id="wSta" hidden><legend>Wi-Fi to join</legend>
+   <div class="f"><label for="w_sta_ssid">Network name (SSID)</label><input id="w_sta_ssid" type="text" autocapitalize="off" autocomplete="off" spellcheck="false"><small class="err" id="we_sta_ssid"></small>
+    <div class="row" style="margin:6px 0 0"><button type="button" id="wScan">Search networks</button><span id="wScanMsg" class="muted" role="status"></span></div><ul class="nets" id="wNets"></ul></div>
+   <div class="f"><label for="w_sta_pass">Network password</label><input id="w_sta_pass" type="password" autocomplete="off"><small class="hint">Empty for an open network, otherwise 8 to 63 characters.</small><small class="err" id="we_sta_pass"></small></div>
+  </fieldset>
+  <fieldset><legend id="wApL">Device network</legend><small class="hint" id="wApH">The name and password the phone will use.</small>
+   <div class="f"><label for="w_ap_ssid">Network name</label><input id="w_ap_ssid" type="text" autocapitalize="off" autocomplete="off" spellcheck="false"><small class="err" id="we_ap_ssid"></small></div>
+   <div class="f"><label for="w_ap_pass">Password (8 to 63 characters)</label><input id="w_ap_pass" type="password" autocapitalize="off" autocomplete="new-password"><small class="err" id="we_ap_pass"></small></div>
+   <div class="f"><label for="w_ap_pass2">Confirm the password</label><input id="w_ap_pass2" type="password" autocapitalize="off" autocomplete="new-password"><small class="err" id="we_ap_pass2"></small></div>
+  </fieldset>
+  <fieldset><legend>Admin password</legend><small class="hint">Protects the settings, the update and the factory reset (user “admin”).</small>
+   <div class="f"><label for="w_admin_pass">Admin password (1 to 32 characters)</label><input id="w_admin_pass" type="password" autocapitalize="off" autocomplete="new-password"><small class="err" id="we_admin_pass"></small></div>
+   <div class="f"><label for="w_admin_pass2">Confirm the admin password</label><input id="w_admin_pass2" type="password" autocapitalize="off" autocomplete="new-password"><small class="err" id="we_admin_pass2"></small></div>
+  </fieldset>
+  <div class="f"><label class="chk"><input type="checkbox" id="wShow"> Show the passwords</label></div>
+  <div class="row sticky"><button type="submit" class="pri" id="wGo">Finish setup</button><span id="wMsg" role="status" aria-live="polite"></span></div>
+ </form>
+ <article id="wDone" class="card" hidden><h2>Setup saved</h2><p id="wDoneT"></p><button id="wReload">Reload the page</button></article>
+</section>
+
+<section id="p-dash" role="tabpanel" aria-labelledby="t-dash" hidden>
+ <p id="noData" class="banner warn" hidden>No valid data received from the bus yet.</p>
+ <div class="grid">
+  <article class="card"><h2>Bus</h2><p><span id="dBus" class="pill idle">—</span></p><p id="dBusHelp" class="muted"></p><p class="muted">Last data: <b id="dAge">—</b></p></article>
+  <article class="card"><h2>Fresh water</h2><div class="gauge" id="dWaterG" role="meter" aria-label="Fresh water, in quarters" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i></i><i></i><i></i><i></i></div><p class="big" id="dWater">—</p></article>
+  <article class="card" id="cGrey"><h2>Grey water</h2><p class="big" id="dGrey">—</p><p class="muted">Alert when the “full” switch is closed.</p></article>
+  <article class="card"><h2>B1 · engine battery</h2><p class="big" id="dB1">—</p><div class="bar"><i id="dB1bar"></i></div><p class="muted" id="dB1p"></p></article>
+  <article class="card"><h2>B2 · leisure battery</h2><p class="big" id="dB2">—</p><div class="bar"><i id="dB2bar"></i></div><p class="muted" id="dB2p"></p></article>
+  <article class="card"><h2>230 V</h2><p class="big" id="dMains">—</p></article>
+  <article class="card"><h2>Byte 4 <small>(temp.?)</small></h2><p class="big" id="dB4">—</p><p class="muted">Assumption: temperature in °C.</p></article>
+  <article class="card wide"><h2>Outputs</h2><ul class="leds" id="dOut"></ul><p class="muted" id="dOutH">Read-only lights: this device controls nothing.</p><div class="scr" id="dScr" hidden><b id="dScrT"></b><button type="button" id="dWake" hidden>Wake the box</button><button type="button" id="dKeep" hidden>Extend</button><button type="button" id="dSleep" hidden>Sleep</button></div><p id="dCmdMsg" role="status" aria-live="polite"></p></article>
+ </div>
+</section>
+
+<section id="p-hist" role="tabpanel" aria-labelledby="t-hist" hidden>
+ <div class="row">
+  <div class="seg" role="group" aria-label="Displayed period" id="hRange"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="24">24 h</button></div>
+  <button id="hCsv">Export CSV</button><button id="hReload">Refresh</button>
+ </div>
+ <div class="card">
+  <div class="lg"><span><i style="background:var(--b1)"></i>B1 engine</span><span><i style="background:var(--b2)"></i>B2 leisure</span><span><i style="background:var(--wat);opacity:.6;height:10px"></i>Water</span><span><i style="background:var(--mai);height:8px"></i>230 V</span><span><i style="background:var(--gry);height:8px"></i>Grey water full</span></div>
+  <div class="chart" id="hWrap"><svg id="hSvg" role="img" tabindex="0" aria-label="Voltage chart" aria-describedby="hInfo"></svg><div id="hTip" class="tip" hidden></div></div>
+  <p id="hInfo" class="muted">Loading…</p>
+ </div>
+</section>
+
+<section id="p-log" role="tabpanel" aria-labelledby="t-log" hidden>
+ <div class="row">
+  <label for="lFilter">Show</label>
+  <select id="lFilter" style="width:auto"><option value="all">All events</option><option value="btn">Buttons</option><option value="out">Outputs</option><option value="scr">Screen and bus</option><option value="sen">Sensors (water, 230 V…)</option><option value="unk">Unknown frames</option><option value="sys">System</option></select>
+  <button id="lClear">Clear the view</button>
+ </div>
+ <div class="card"><ol id="lList" class="log"></ol><p id="lEmpty" class="muted">No events.</p></div>
+</section>
+
+<section id="p-frames" role="tabpanel" aria-labelledby="t-frames" hidden>
+ <div class="row">
+  <button id="fPause" aria-pressed="false">Pause</button>
+  <label class="f" style="margin:0"><span class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fPolls"> Show polls</span></label>
+  <a class="btn" href="/api/frames.txt" download="ne356_frames.txt">Download (.txt)</a>
+  <button id="fClear">Clear</button>
+ </div>
+ <p class="muted"><span class="k1" style="color:var(--ac)">req</span> screen request · <span class="k1" style="color:var(--ok)">rep</span> box reply · <span class="k1" style="color:var(--wa)">tx</span> sent by this device · <span class="k1">scr</span> original screen (isolated) · <span class="k1" style="color:var(--ba)">bad</span> rejected bytes · <mark>byte</mark> differs from the previous reply. Without the polls, a reply only shows when it changed.</p>
+ <div id="fList" class="frames mono" role="log" aria-label="Received frames"></div>
+</section>
+
+<section id="p-diag" role="tabpanel" aria-labelledby="t-diag" hidden>
+ <div class="grid">
+  <article class="card"><h2>Bus status</h2><p id="gBus"></p><p id="gHint"></p><p class="muted">RX idle level (GPIO32): <b id="gIdle">—</b></p><p id="gOvf" class="banner bad" hidden></p></article>
+  <article class="card"><h2>Rate (last 10 s)</h2><dl id="gRates"></dl><p class="muted">Normal, screen on: about 2.4 requests/s and 47 bytes/s.</p></article>
+  <article class="card wide"><h2>Counters since start</h2><table id="gCnt"></table></article>
+  <article class="card wide"><h2>Last reply (15 bytes)</h2><div id="gRaw" class="cells mono"></div></article>
+  <article class="card wide"><h2>BLE advertising</h2><p id="gBle" class="mono">—</p><dl id="gBleDec"></dl></article>
+  <article class="card wide"><h2>System information</h2><table id="gInfo"></table></article>
+ </div>
+</section>
+
+<section id="p-set" role="tabpanel" aria-labelledby="t-set" hidden>
+ <p id="sLock" class="banner warn" hidden><span id="sLockT"></span><button id="sRetry">Retry</button></p>
+ <form id="sForm" novalidate hidden>
+  <div id="sFields"></div>
+  <div class="row sticky"><button type="submit" class="pri" id="sSave">Save</button><button type="button" id="sUndo">Discard changes</button><span id="sMsg" role="status" aria-live="polite"></span></div>
+ </form>
+</section>
+
+<section id="p-sys" role="tabpanel" aria-labelledby="t-sys" hidden>
+ <div class="grid">
+  <article class="card"><h2>Firmware</h2><p>Version <b id="yFw">—</b></p><p class="muted">Built on <span id="yBuild">—</span></p></article>
+  <article class="card wide"><h2>Update (OTA)</h2>
+   <p class="muted">Choose <code>ne356_ota.bin</code> (from <code>dist/</code>). The device restarts at the end.</p>
+   <label for="yFile" class="sr">Firmware file</label><input type="file" id="yFile" accept=".bin,application/octet-stream">
+   <div class="row" style="margin-top:8px"><button id="yOta" class="pri" disabled>Install</button></div>
+   <progress id="yProg" max="100" value="0" hidden></progress><p id="yMsg" role="status" aria-live="polite"></p>
+  </article>
+  <article class="card"><h2>First flash (USB cable)</h2><p class="muted">From Chrome on a computer: site espressif.github.io/esptool-js, file <code>ne356_factory.bin</code> at address <code>0x0</code>, 460800 or 921600 baud. Nothing to install.</p></article>
+  <article class="card"><h2>Settings backup</h2><p class="muted">JSON file, without the passwords.</p><div class="row"><button id="yExp">Export</button><button id="yImpB">Import…</button><input type="file" id="yImp" accept=".json,application/json" hidden></div><p id="yIMsg" role="status" aria-live="polite"></p></article>
+  <article class="card"><h2>Reboot</h2><p class="muted">Restarts the ESP32 (the bus is not touched).</p><button id="yReboot">Restart</button><p id="yRMsg" role="status" aria-live="polite"></p></article>
+  <article class="card"><h2>Factory reset</h2><p class="muted">Erases all settings (Wi-Fi, access point, BLE, password…) and restarts.</p><button id="yReset" class="danger">Factory reset…</button><p id="yXMsg" role="status" aria-live="polite"></p></article>
+ </div>
+</section>
+</main>
+
+<dialog id="dAuth" aria-labelledby="aT"><form method="dialog">
+ <h2 id="aT">Admin password</h2><p id="aMsg" class="muted"></p>
+ <div class="f"><label for="aPass">Password (user “admin”)</label><input type="password" id="aPass" autocomplete="current-password"></div>
+ <menu><button value="ok" class="pri">Confirm</button><button value="no" formnovalidate>Cancel</button></menu>
+</form></dialog>
+<dialog id="dAsk" aria-labelledby="qT"><form method="dialog">
+ <h2 id="qT"></h2><p id="qM"></p>
+ <menu><button value="ok" id="qOk" class="pri">OK</button><button value="no">Cancel</button></menu>
+</form></dialog>
+<dialog id="dReset" aria-labelledby="rT"><form method="dialog">
+ <h2 id="rT">Factory reset</h2>
+ <div id="r1"><p>All settings will be erased and the device will restart. It will come back in setup mode, with the open network “NE356-XXXX-setup”.</p></div>
+ <div id="r2" hidden><p>Second confirmation: type <b>RESET</b> below.</p><div class="f"><label for="rTxt">Confirmation</label><input id="rTxt" autocomplete="off" autocapitalize="characters" spellcheck="false"></div></div>
+ <menu><button value="go" id="rGo" class="danger">Continue</button><button value="no">Cancel</button></menu>
+</form></dialog>
+
+<script>
+'use strict';
+// ---------- i18n ----------
+// The page is written in English; FR translates each text, keyed by the
+// English source (static HTML once at start, t() everywhere else). Device
+// errors and journal notes arrive as stable codes and are translated here.
+const FR={
+"NE356 — bus monitor":"NE356 — moniteur du bus",
+"Connecting…":"Connexion…","Read only — this device sends nothing on the bus":"Lecture seule — ce boîtier n'envoie rien sur le bus",
+"Disconnected: the device no longer answers. Check that the phone is still connected to its Wi-Fi access point.":"Déconnecté : le boîtier ne répond plus. Vérifiez que le téléphone est toujours connecté à son point d'accès Wi-Fi.",
+"A restart is needed to apply the settings.":"Redémarrage requis pour appliquer les réglages.","Restart now":"Redémarrer maintenant",
+"Dashboard":"Tableau de bord","History":"Historique","Log":"Journal","Frames":"Trames","Diagnostics":"Diagnostic","Settings":"Réglages","System":"Système",
+"Setup: this Wi-Fi network is open during the configuration. Choose how the device connects and your passwords; it will then restart with a protected network.":"Installation : ce réseau Wi-Fi est ouvert le temps de la configuration. Choisissez comment le boîtier se connecte et vos mots de passe ; il redémarrera ensuite avec un réseau protégé.",
+"Connection":"Connexion","Create the device’s own Wi-Fi network":"Créer le réseau Wi-Fi du boîtier","The phone connects directly to the device (in the van, no router).":"Le téléphone se connecte directement au boîtier (dans le van, sans box).",
+"Join an existing Wi-Fi":"Rejoindre un Wi-Fi existant","Router, 4G router or the phone’s hotspot.":"Box, routeur 4G ou partage de connexion du téléphone.",
+"Wi-Fi to join":"Wi-Fi à rejoindre","Network name (SSID)":"Nom du réseau (SSID)","Search networks":"Rechercher les réseaux","Network password":"Mot de passe du réseau",
+"Empty for an open network, otherwise 8 to 63 characters.":"Vide pour un réseau ouvert, sinon 8 à 63 caractères.",
+"Device network":"Réseau du boîtier","The name and password the phone will use.":"Le nom et le mot de passe que le téléphone utilisera.","Network name":"Nom du réseau",
+"Password (8 to 63 characters)":"Mot de passe (8 à 63 caractères)","Confirm the password":"Confirmer le mot de passe","Admin password":"Mot de passe administrateur",
+"Protects the settings, the update and the factory reset (user “admin”).":"Protège les réglages, la mise à jour et la remise à zéro (utilisateur « admin »).",
+"Admin password (1 to 32 characters)":"Mot de passe admin (1 à 32 caractères)","Confirm the admin password":"Confirmer le mot de passe admin","Show the passwords":"Afficher les mots de passe",
+"Finish setup":"Terminer l'installation","Setup saved":"Installation enregistrée","Reload the page":"Recharger la page",
+"No valid data received from the bus yet.":"Aucune donnée valide reçue du bus pour l'instant.","Last data:":"Dernière donnée :","Fresh water":"Eau propre","Fresh water, in quarters":"Eau propre, en quarts",
+"Grey water":"Eaux grises","Alert when the “full” switch is closed.":"Alerte quand le contacteur « plein » est fermé.","B1 · engine battery":"B1 · batterie moteur","B2 · leisure battery":"B2 · batterie cellule",
+"Byte 4":"Octet 4","(temp.?)":"(temp. ?)","Assumption: temperature in °C.":"Hypothèse : température en °C.","Outputs":"Sorties","Read-only lights: this device controls nothing.":"Voyants en lecture seule : ce boîtier ne commande rien.",
+"Wake the box":"Réveiller le boîtier","Extend":"Prolonger","Sleep":"Mettre en veille",
+"Displayed period":"Période affichée","Export CSV":"Exporter CSV","Refresh":"Actualiser","B1 engine":"B1 moteur","B2 leisure":"B2 cellule","Water":"Eau","Grey water full":"Eaux grises pleines","Voltage chart":"Graphique des tensions","Loading…":"Chargement…",
+"Show":"Afficher","All events":"Tous les événements","Buttons":"Boutons","Screen and bus":"Écran et bus","Sensors (water, 230 V…)":"Capteurs (eau, 230 V…)","Unknown frames":"Inconnus","Clear the view":"Vider l'affichage","No events.":"Aucun événement.",
+"Show polls":"Afficher les interrogations","Download (.txt)":"Télécharger (.txt)","Clear":"Vider","screen request ·":"requête de l'écran ·","box reply ·":"réponse du boîtier ·","sent by this device ·":"envoyé par ce boîtier ·","original screen (isolated) ·":"écran d'origine (isolé) ·","rejected bytes ·":"octets rejetés ·","byte":"octet",
+"differs from the previous reply. Without the polls, a reply only shows when it changed.":"différent de la réponse précédente. Sans les interrogations, une réponse n'apparaît que si elle a changé.","Received frames":"Trames reçues",
+"Bus status":"État du bus","RX idle level (GPIO32):":"Niveau de RX au repos (GPIO32) :","Rate (last 10 s)":"Débit (10 dernières s)","Normal, screen on: about 2.4 requests/s and 47 bytes/s.":"Normal, écran allumé : environ 2,4 requêtes/s et 47 octets/s.",
+"Counters since start":"Compteurs depuis le démarrage","Last reply (15 bytes)":"Dernière réponse (15 octets)","BLE advertising":"Publicité BLE","System information":"Informations système",
+"Retry":"Réessayer","Save":"Enregistrer","Discard changes":"Annuler les modifications",
+"Firmware":"Micrologiciel","Built on":"Compilé le","Update (OTA)":"Mise à jour (OTA)","Choose":"Choisissez le fichier","(from":"(dossier","). The device restarts at the end.":"). Le boîtier redémarre à la fin.","Firmware file":"Fichier du micrologiciel","Install":"Installer",
+"First flash (USB cable)":"Premier flash (câble USB)","From Chrome on a computer: site espressif.github.io/esptool-js, file":"Depuis Chrome sur un ordinateur : site espressif.github.io/esptool-js, fichier","at address":"à l'adresse",", 460800 or 921600 baud. Nothing to install.":", 460800 ou 921600 bauds. Rien à installer.",
+"Settings backup":"Sauvegarde des réglages","JSON file, without the passwords.":"Fichier JSON, sans les mots de passe.","Export":"Exporter","Import…":"Importer…","Reboot":"Redémarrage","Restarts the ESP32 (the bus is not touched).":"Redémarre l'ESP32 (le bus n'est pas touché).","Restart":"Redémarrer",
+"Factory reset":"Remise à zéro","Erases all settings (Wi-Fi, access point, BLE, password…) and restarts.":"Efface tous les réglages (Wi-Fi, point d'accès, BLE, mot de passe…) et redémarre.","Factory reset…":"Remise à zéro…",
+"Password (user “admin”)":"Mot de passe (utilisateur « admin »)","Confirm":"Valider","Cancel":"Annuler",
+"All settings will be erased and the device will restart. It will come back in setup mode, with the open network “NE356-XXXX-setup”.":"Tous les réglages seront effacés et le boîtier redémarrera. Il repartira en mode installation, avec le réseau ouvert « NE356-XXXX-setup ».",
+"Second confirmation: type":"Seconde confirmation : tapez","below.":"ci-dessous.","Continue":"Continuer",
+// script
+"{0}: {1}":"{0} : {1}","Lead-acid (flooded, gel)":"Plomb (ouvert, gel)","Interior light":"Lumière intérieure","Exterior light":"Lumière extérieure","Water pump":"Pompe à eau","AUX (12 V/USB sockets, fridge)":"AUX (prises 12 V/USB/frigo)","Floor lamp":"Lampe de sol",
+"interior light":"lumière intérieure","exterior light":"lumière extérieure","water pump":"pompe à eau","floor lamp":"lampe de sol","unknown (0x40)":"inconnu (0x40)",
+"power-on or reset":"mise sous tension ou reset","woken by the bus":"réveil par le bus","woken by the timer":"réveil par minuterie",
+"ESP32 start ({0})":"Démarrage de l'ESP32 ({0})","Button: {0}":"Bouton : {0}","mask 0x{0}":"masque 0x{0}","Button released":"Bouton relâché","Command from this device: {0} → {1}: {2}":"Commande de ce boîtier : {0} → {1} : {2}","switch on":"allumer","switch off":"éteindre",
+"Screen off (off command)":"Écran éteint (commande d'arrêt)","Screen on":"Écran allumé","Screen starting (after its 12 V was cut)":"Écran en démarrage (après coupure du 12 V)",
+"Original screen off but active: it sends the off order back to the box":"Écran d'origine éteint mais actif : il renvoie l'ordre de veille au boîtier","Bus silent: no more traffic":"Bus silencieux : plus de trafic",
+"on":"allumée","off":"éteinte","Outputs: {0}":"Sorties : {0}","unchanged":"inchangées","Fresh water: {0}/4 → {1}/4 ({2} %)":"Eau propre : {0}/4 → {1}/4 ({2} %)","Grey water full!":"Eaux grises pleines !","Grey water: no longer full":"Eaux grises : plus pleines",
+"230 V plugged in":"230 V branché","230 V unplugged":"230 V débranché","Byte 4 (temp.?): {0} → {1}":"Octet 4 (temp. ?) : {0} → {1}","Unknown request: {0}":"Requête inconnue : {0}","Reply: byte {0} → 0x{1} ({2})":"Réponse : octet {0} → 0x{1} ({2})","Emulated screen: {0}":"Écran simulé : {0}",
+"Device note":"Note du boîtier","Settings saved":"Réglages enregistrés","Settings saved, restart needed":"Réglages enregistrés, redémarrage requis","Restart requested":"Redémarrage demandé","Settings reset to defaults":"Remise à zéro des réglages","Command: {0}":"Commande : {0}","Command: {0} (wake)":"Commande : {0} (réveil)",
+"Emulated screen: wake requested":"Écran simulé : réveil demandé","Emulated screen: sleep requested":"Écran simulé : veille demandée","Setup done, restarting":"Installation terminée, redémarrage","OTA: receiving":"OTA : réception","OTA failed: {0}":"OTA échec : {0}","OTA done, restarting":"OTA réussie, redémarrage",
+"Wi-Fi: access point failed":"Wi-Fi : échec du point d'accès","Wi-Fi: setup, open network":"Wi-Fi : installation, réseau ouvert","Wi-Fi: access point {0}":"Wi-Fi : point d'accès {0}","Wi-Fi: connected {0}":"Wi-Fi : connecté {0}","Wi-Fi: disconnected":"Wi-Fi : déconnecté",
+"Relay: original screen isolated":"Relais : écran d'origine isolé","Relay: original screen reconnected":"Relais : écran d'origine reconnecté",
+"stopped":"arrêté","listening to the bus before sending":"écoute du bus avant d'émettre","waking the box":"réveil du boîtier","active, this device is master":"actif, ce boîtier est maître","going to sleep":"mise en veille",
+"sleep after the idle delay":"veille après le délai sans action","sleep requested":"veille demandée","the original screen talks on the bus: this device steps back":"l'écran d'origine parle sur le bus : ce boîtier s'efface","garbled frames on the bus":"trames brouillées sur le bus",
+"the box does not answer":"le boîtier ne répond pas","bus never free":"bus jamais libre","line idle at 0 (A/B swapped?)":"ligne au repos à 0 (A/B inversés ?)","restart":"redémarrage","option disabled":"option désactivée","original screen switched back on: it takes over":"écran d'origine rallumé : il reprend la main",
+"done":"fait","no slot, nothing sent":"pas de créneau, rien envoyé","no reply from the box":"pas de réponse du boîtier","refused by the box":"refusée par le boîtier","unexpected effect on other outputs":"effet inattendu sur d'autres sorties",
+"Button":"Bouton","Screen":"Écran","Sensor":"Capteur","Unknown":"Inconnu",
+"Bus active":"Bus actif","Screen starting":"Écran en démarrage","Screen off":"Écran éteint","Screen in standby (active)":"Écran en veille (actif)","Bus silent":"Bus silencieux",
+"This device emulates the screen and polls the box.":"Ce boîtier simule l'écran et interroge le boîtier.","Normal traffic: the screen polls the box.":"Trafic normal : l'écran interroge le boîtier.","The screen is restarting (after its 12 V was cut).":"L'écran redémarre (après une coupure de son 12 V).",
+"Screen switched off by its button: no traffic, this is normal.":"Écran éteint par son bouton : pas de trafic, c'est normal.",
+"Original screen off, but it still polls the box and sends it the off order every ~0.45 s: outputs cut. Switch the screen on, or wait until it goes quiet.":"Écran d'origine éteint, mais il interroge encore le boîtier et lui renvoie l'ordre de veille toutes les ~0,45 s : sorties coupées. Allumez l'écran, ou attendez qu'il se taise.",
+"With the isolation, “Wake” disconnects it and emulates the screen.":"Avec l'isolation, « Réveiller » le débranche et simule l'écran.","Commands and the emulated screen are impossible while it talks.":"Commande et écran simulé impossibles tant qu'il parle.",
+"Line idle at 0: A and B probably swapped, to check.":"Ligne au repos à 0 : A et B probablement inversés, à vérifier.",
+"No byte received: screen off, or wiring to check (TX-O → GPIO32, RTS → GND, VCC → 3V, ground, A/B).":"Aucun octet reçu : écran éteint, ou câblage à vérifier (TX-O → GPIO32, RTS → GND, VCC → 3V, masse, A/B).","No traffic: screen off or unplugged?":"Pas de trafic : écran éteint ou débranché ?",
+"Wi-Fi: join an existing network":"Wi-Fi : connexion à un réseau existant","Device access point":"Point d'accès du boîtier","Deep sleep":"Veille profonde","LED":"Voyant (LED)","Box control (writing on the bus)":"Commande du boîtier (écriture sur le bus)",
+"Empty = Wi-Fi connection off. 32 characters at most.":"Vide = connexion Wi-Fi désactivée. 32 caractères au maximum.","Empty = unchanged. Otherwise 8 to 63 characters.":"Vide = inchangé. Sinon 8 à 63 caractères.","Access point name":"Nom du point d'accès","1 to 32 characters.":"1 à 32 caractères.",
+"Access point password":"Mot de passe du point d'accès","Always on":"Toujours actif","Fallback: only if the Wi-Fi is not connected after 20 s":"Secours : seulement si le Wi-Fi n'est pas connecté après 20 s","Host name":"Nom d'hôte",
+"1 to 24 characters: a-z, 0-9 and hyphen. Address: name.local":"1 à 24 caractères : a-z, 0-9 et tiret. Adresse : nom.local","BLE advertising on":"Publicité BLE active","BLE name":"Nom BLE","1 to 20 characters.":"1 à 20 caractères.",
+"Advertising interval (ms)":"Intervalle de publicité (ms)","100 to 10000 ms.":"100 à 10000 ms.","Sleep when the bus is inactive":"Mettre en veille quand le bus est inactif","Only with no Wi-Fi client nor request for 5 min. Woken by the bus.":"Seulement sans client Wi-Fi ni requête depuis 5 min. Réveil par le bus.",
+"Delay before sleep (s)":"Délai avant la veille (s)","30 to 3600 s, bus off or silent.":"30 à 3600 s, bus éteint ou silencieux.","LED mode":"Mode du voyant","Off":"Éteint","Activity (flash on each reply)":"Activité (éclair à chaque réponse)",
+"B1 correction (tenths of a volt)":"Correction B1 (dixièmes de volt)","−20 to +20 (−2.0 to +2.0 V), added to the reading.":"−20 à +20 (−2,0 à +2,0 V), ajoutée à la tension lue.","B1 battery type (engine)":"Type de batterie B1 (moteur)","Used to estimate the % of charge.":"Sert à estimer le % de charge.",
+"B2 correction (tenths of a volt)":"Correction B2 (dixièmes de volt)","B2 battery type (leisure)":"Type de batterie B2 (cellule)","New admin password":"Nouveau mot de passe admin",
+"Empty = unchanged. 32 characters at most. Protects the changes (user “admin”).":"Vide = inchangé. 32 caractères au maximum. Protège les modifications (utilisateur « admin »).","Allow output commands":"Autoriser la commande des sorties",
+"Lights, pump and AUX from the dashboard, screen on (or emulated, see below). Wiring: RX-I → 33, RTS → 25 with 10 kΩ to GND. Admin password required.":"Lumières, pompe et AUX depuis le tableau de bord, écran allumé (ou simulé, voir plus bas). Câblage : RX-I → 33, RTS → 25 avec 10 kΩ vers GND. Mot de passe admin obligatoire.",
+"Emulate the screen when it is off":"Simuler l'écran quand il est éteint",
+"Original screen off, a command (or “Wake”) makes this device the bus master: it first listens 2.5 s, polls the box like the screen, then puts it back to sleep. It steps back as soon as the original screen is switched on again. Experimental.":"Écran d'origine éteint, une commande (ou « Réveiller ») fait de ce boîtier le maître du bus : il écoute d'abord 2,5 s, interroge le boîtier comme l'écran, puis le remet en veille. Il s'efface dès que l'écran d'origine se rallume. Expérimental.",
+"Emulated screen sleep (min)":"Veille de l'écran simulé (min)",
+"With no action for this delay, this device sends the screen-off command: outputs cut and remembered. 0 = never (mind the battery). 0 to 1440.":"Sans action pendant ce délai, ce boîtier envoie la commande d'arrêt de l'écran : sorties coupées et mémorisées. 0 = jamais (attention à la batterie). 0 à 1440.",
+"Isolate the original screen during emulation (relay)":"Isoler l'écran d'origine pendant la simulation (relais)",
+"A relay (GPIO26, closed at rest) disconnects the screen A and B during emulation: switched off, the screen shuts the box down as soon as it hears the bus. A second receiver (GPIO27) watches the screen: switched on by its button, it takes over at once. Wiring: CABLAGE.md.":"Un relais (GPIO26, fermé au repos) débranche A et B de l'écran pendant la simulation : éteint, l'écran coupe le boîtier dès qu'il entend le bus. Un second récepteur (GPIO27) surveille l'écran : rallumé par son bouton, il reprend aussitôt la main. Câblage : CABLAGE.md.",
+"Relay active low":"Relais actif à l'état bas","Checked: relay module that pulls in when its input is at 0 V. Unchecked: relay driven by a transistor (3.3 V = pulled in).":"Coché : module relais qui colle quand son entrée est à 0 V. Décoché : relais commandé par un transistor (3,3 V = collé).",
+"use the “Delete” box":"utilisez la case « Supprimer »","{0} to {1} characters":"{0} à {1} caractères","{0} characters at most":"{0} caractères au maximum","allowed characters: a-z, 0-9 and -":"caractères autorisés : a-z, 0-9 et -",
+"integer expected":"nombre entier attendu","between {0} and {1}":"entre {0} et {1}","value not recognised":"valeur non reconnue",
+"Wrong password, try again.":"Mot de passe incorrect, réessayez.","This operation is protected by the admin password.":"Cette opération est protégée par le mot de passe administrateur.","password required":"mot de passe requis","no answer":"pas de réponse","communication error":"erreur de communication","refused":"refusé",
+"wrong content type":"type de contenu incorrect","device out of memory":"mémoire insuffisante","response too long":"réponse trop longue","not found":"introuvable","origin refused":"origine refusée","finish the setup first":"terminez d'abord l'installation","cannot write to flash":"écriture en flash impossible",
+"confirmation required":"confirmation requise","box control is off (Settings)":"commande désactivée (Réglages)","invalid request":"requête invalide","a command is already running":"une commande est déjà en cours","wait one second between two commands":"attendez une seconde entre deux commandes",
+"original screen in standby: it keeps sending the off order to the box (switch the screen on)":"écran d'origine en veille : il renvoie l'ordre de veille au boîtier (allumez l'écran)","screen off or bus inactive":"écran éteint ou bus inactif","emulated screen is off (Settings)":"écran simulé désactivé (Réglages)",
+"update in progress":"mise à jour en cours","original screen is on: nothing to emulate":"écran d'origine allumé : rien à simuler","the original screen talks on the bus: cannot emulate":"l'écran d'origine parle sur le bus : impossible de simuler","going to sleep, try again":"mise en veille en cours, réessayez",
+"the emulated screen is not running":"l'écran simulé n'est pas actif","setup already done":"installation déjà faite","no file received":"aucun fichier reçu","invalid file (magic byte 0xE9 missing)":"fichier invalide (octet magique 0xE9 absent)","cannot start the update":"impossible de démarrer la mise à jour",
+"write failed":"échec de l'écriture","empty file":"fichier vide","verification failed":"échec de la vérification","transfer interrupted":"transfert interrompu","invalid JSON":"JSON invalide","set an admin password first":"définissez d'abord un mot de passe admin",
+"enable box control first (write_on)":"activez d'abord la commande (write_on)","enable the emulated screen first (write_emu)":"activez d'abord l'écran simulé (write_emu)","required":"obligatoire",
+"no result in time, see the Log":"pas de résultat dans le délai, voir le Journal","no free slot on the bus (or the box did not wake up): nothing was sent":"pas de créneau libre sur le bus (ou boîtier pas réveillé) : rien n'a été envoyé",
+"the box did not answer (wiring: RX-I to 33 and RTS to 25?)":"le boîtier n'a pas répondu (câblage RX-I → 33 et RTS → 25 ?)","the box answered but the output did not change":"le boîtier a répondu mais la sortie n'a pas changé",
+"Disconnected":"Déconnecté","FULL — empty it":"PLEINES — à vider","Plugged in":"Branché","Not plugged in":"Non branché","{0} (≈ {0} °C?)":"{0} (≈ {0} °C ?)","charging":"en charge","{0} % (resting estimate)":"{0} % (estimation au repos)","raw {0}":"brut {0}",
+"Control on — original screen first; when it is off, this device emulates it on demand":"Commande activée — écran d'origine prioritaire ; éteint, ce boîtier le simule à la demande","Control on — this device can press the buttons (lights, pump, AUX), screen on only":"Commande activée — ce boîtier peut appuyer sur les boutons (lumières, pompe, AUX), écran allumé uniquement",
+"The buttons act like the screen ones. The floor lamp stays on its own button and the doors.":"Les boutons agissent comme ceux de l'écran. La lampe de sol reste commandée par son bouton et les portes.","Screen off: a command first wakes the box (this device emulates the screen).":"Écran éteint : une commande réveille d'abord le boîtier (ce boîtier simule l'écran).",
+"No command possible: the original screen, off, sends the off order back to the box.":"Commande impossible : l'écran d'origine, éteint, renvoie l'ordre de veille au boîtier.","No command possible: the screen must be on (bus active).":"Commande impossible : l'écran doit être allumé (bus actif).",
+"Original screen on: this device is secondary.":"Écran d'origine allumé : ce boîtier est secondaire.","Original screen off but active on the bus (it sends the off order back): no emulation while it talks.":"Écran d'origine éteint mais actif sur le bus (il renvoie l'ordre de veille) : simulation impossible tant qu'il parle.",
+"Listening to the bus before sending…":"Écoute du bus avant d'émettre…","Waking the box (remembered outputs restored)…":"Réveil du boîtier (sorties mémorisées restaurées)…","Screen emulated by this device":"Écran simulé par ce boîtier","sleep in {0}":"veille dans {0}","no automatic sleep":"sans veille automatique",
+"original screen isolated":"écran d'origine isolé","Going to sleep…":"Mise en veille…","Screen off.":"Écran éteint.","Last stop: {0}.":"Dernier arrêt : {0}.","(remembered)":"(mémorisée)","Switch off":"Éteindre","Switch on":"Allumer",
+"This device will emulate the screen: it first listens to the bus for 2.5 s, then polls the box. The remembered outputs come back on, as when the screen is switched on.":"Ce boîtier va simuler l'écran : il écoute d'abord le bus 2,5 s, puis interroge le boîtier. Les sorties mémorisées se rallument, comme à l'allumage de l'écran.",
+"Automatic sleep after {0} min without action.":"Veille automatique après {0} min sans action.","No automatic sleep.":"Pas de veille automatique.","It steps back if the original screen is switched on again.":"Il s'efface si l'écran d'origine se rallume.",
+"Wake the box?":"Réveiller le boîtier ?","Wake":"Réveiller","Go to sleep?":"Mettre en veille ?","Screen-off command: the box cuts all its outputs (fridge, heating, sockets included) and remembers them.":"Commande d'arrêt de l'écran : le boîtier coupe toutes ses sorties (frigo, chauffage, prises compris) et les mémorise.",
+"Wake requested.":"Réveil demandé.","Sleep postponed.":"Veille repoussée.","Sleep requested.":"Mise en veille demandée.","Emulated screen: failed — {0}":"Écran simulé : échec — {0}",
+"Cut AUX?":"Couper AUX ?","The 12 V sockets, USB, fridge and heating will be cut.":"Les prises 12 V, l'USB, le frigo et le chauffage seront coupés.","Cut":"Couper","Wake and send":"Réveiller et envoyer",
+"{0}: waking the box, then sending…":"{0} : réveil du boîtier puis envoi…","{0}: sending…":"{0} : envoi…","{0}: already so, nothing sent.":"{0} : déjà dans cet état, rien envoyé.","{0}: on.":"{0} : allumée.","{0}: off.":"{0} : éteinte.",
+"{0}: unexpected effect — {1}. Nothing was retried.":"{0} : effet inattendu — {1}. Rien n'a été retenté.","other outputs changed":"autres sorties modifiées","{0}: failed — {1}":"{0} : échec — {1}",
+"poll":"interrogation","boot":"démarrage","presence":"présence","release":"relâchement","screen off":"arrêt écran","button":"bouton","unknown":"inconnue","reply":"réponse","rejected":"rejetés",
+"… {0} frames lost (512 ring overrun) …":"… {0} trames perdues (anneau de 512 dépassé) …","Resume":"Reprendre","Grey":"Gris","No data yet for this period":"Pas encore de données sur cette période","no data":"pas de données",
+"min {0} V, max {1} V, last {2} V":"min {0} V, max {1} V, dernière {2} V","Over {0} h — B1: {1} · B2: {2}. One point every {3} s, {4} points in memory.":"Sur {0} h — B1 : {1} · B2 : {2}. Un point toutes les {3} s, {4} points en mémoire.","Voltages B1 and B2.":"Tensions B1 et B2.",
+"No data":"Pas de données","yes":"oui","no":"non",
+"Bytes received":"Octets reçus","Requests":"Requêtes","Replies":"Réponses","Rejected bytes":"Octets rejetés","Orphan replies (no request)":"Réponses orphelines (sans requête)","Polls":"Interrogations","Presence (FF 40)":"Présence (FF 40)","Screen boot":"Démarrage écran","Release":"Relâchement",
+"Screen-off orders":"Arrêt écran","Unknown requests":"Requêtes inconnues","water":"eau","grey":"grises","byte 4":"oct. 4","outputs":"sorties","sum":"somme","0 (abnormal: A/B swapped)":"0 (anormal : A/B inversés)",
+"Error rate (rejected / received bytes)":"Taux d'erreur (octets rejetés / reçus)","State changes":"Changements d'état","Next event / frame numbers":"Prochains n° événement / trame","Bytes/s":"Octets/s","Requests/s":"Requêtes/s","Replies/s":"Réponses/s","Rejected/s":"Rejetés/s","Error rate":"Taux d'erreur","Replies / requests":"Réponses / requêtes",
+"Build":"Compilation","Arduino core":"Core Arduino","Chip":"Puce","MAC address":"Adresse MAC","Flash (MB)":"Flash (Mo)","Program (KB)":"Programme (Ko)","OTA space (KB)":"Place OTA (Ko)","Free memory (bytes)":"Mémoire libre (octets)","Minimum free memory":"Mémoire libre minimale",
+"Restart cause":"Cause du redémarrage","Wake cause":"Cause du réveil","Setup mode":"Mode installation","Admin password set":"Mot de passe admin défini","Access point on":"Point d'accès actif","Access point IP":"IP du point d'accès","Connected clients":"Clients connectés","Wi-Fi network":"Réseau Wi-Fi","Wi-Fi status":"État du Wi-Fi","Wi-Fi IP":"IP Wi-Fi",
+"Wi-Fi signal (dBm)":"Signal Wi-Fi (dBm)","BLE on":"BLE actif","BLE interval (ms)":"Intervalle BLE (ms)","Free stack, bus task":"Pile libre, tâche bus","RX overflows":"Débordements RX","Control active":"Commande active","Control setting":"Réglage de la commande","Emulated screen allowed":"Écran simulé autorisé",
+"TX pin":"Broche TX","DE/RTS pin":"Broche DE/RTS","Frames sent":"Trames envoyées","Last command result":"Résultat de la dernière commande","Emulated screen state":"État de l'écran simulé","Emulated screen frames":"Trames de l'écran simulé","Echoes seen":"Échos vus","Send errors":"Erreurs d'envoi",
+"Screen isolation":"Isolation de l'écran","Relay pin":"Broche du relais","Screen-side RX pin":"Broche RX côté écran","Relay open":"Relais ouvert","Screen-side bytes":"Octets côté écran","Screen-side requests":"Requêtes côté écran",
+"disabled":"désactivé","connecting…":"connexion…","connected":"connecté","failed":"échec","power-on":"mise sous tension","reset button":"bouton reset","software restart":"redémarrage logiciel","crash":"plantage","watchdog (interrupt)":"chien de garde (interruption)","watchdog (task stuck)":"chien de garde (tâche bloquée)",
+"watchdog":"chien de garde","woken from sleep":"réveil de veille","supply too low":"tension trop basse","{0} receive buffer overflow(s): bytes were lost.":"{0} débordement(s) du tampon de réception : des octets ont été perdus.","BLE off":"BLE désactivé",
+"Company":"Société","Status":"Statut","Counter":"Compteur","Bytes 0–13":"Octets 0–13","bus active":"bus actif","off seen":"arrêt vu","valid data":"données valides","none":"aucun",
+"Delete the saved password (open network)":"Supprimer le mot de passe enregistré (réseau ouvert)","Delete the current password":"Supprimer le mot de passe actuel","set (leave empty to keep it)":"défini (laisser vide pour le garder)","not set":"non défini",
+"The admin password is needed to read the settings.":"Le mot de passe administrateur est nécessaire pour lire les réglages.","Cannot read the settings: {0}.":"Lecture des réglages impossible : {0}.","empty this field or uncheck “Delete”":"videz ce champ ou décochez « Supprimer »",
+"Fix the fields in red.":"Corrigez les champs en rouge.","No changes.":"Aucune modification.","Saving…":"Enregistrement…","Saved. Restart needed.":"Enregistré. Redémarrage requis.","Saved.":"Enregistré.","Refused: {0}":"Refusé : {0}","Failed: {0}":"Échec : {0}",
+"Searching…":"Recherche en cours…","The search did not complete.":"La recherche n'a pas abouti.","{0} network(s) found. Tap to choose.":"{0} réseau(x) trouvé(s). Touchez pour choisir.","strong":"fort","medium":"moyen","weak":"faible","protected":"protégé","open":"ouvert",
+"Restart the device?":"Redémarrer le boîtier ?","The page will reconnect by itself.":"La page se reconnectera toute seule.","Restarting…":"Redémarrage…","The device restarted (version {0}).":"Le boîtier a redémarré (version {0}).","The device restarted.":"Le boîtier a redémarré.",
+"The device does not answer. Reconnect the phone to its access point, then reload the page.":"Le boîtier ne répond pas. Reconnectez le téléphone à son point d'accès puis rechargez la page.",
+"Choose a .bin file.":"Choisissez un fichier .bin.","ne356_factory.bin is for the first flash by cable. For the update, use ne356_ota.bin.":"ne356_factory.bin sert au premier flash par câble. Pour la mise à jour, utilisez ne356_ota.bin.",
+"This file is not an ESP32 application (byte 0xE9 missing).":"Ce fichier n'est pas une application ESP32 (octet 0xE9 absent).","File too large: {0} KB for {1} KB available.":"Fichier trop gros : {0} Ko pour {1} Ko disponibles.","{0} — {1} KB, ready.":"{0} — {1} Ko, prêt.",
+"Install the update?":"Installer la mise à jour ?","{0} ({1} KB). The device will restart at the end.":"{0} ({1} Ko). Le boîtier redémarrera à la fin.","Cancelled: {0}":"Annulé : {0}","Sending: {0} %":"Envoi : {0} %","Writing and verifying…":"Écriture et vérification…",
+"Password refused. Try again.":"Mot de passe refusé. Réessayez.","no answer from the device":"pas de réponse du boîtier","Update received.":"Mise à jour reçue.","The device is back: version {0}, built on {1}.":"Le boîtier est de retour : version {0}, compilée le {1}.","Warning: same version as before.":"Attention : version identique à la précédente.",
+"Settings exported (without passwords).":"Réglages exportés (sans mots de passe).","Unreadable JSON file.":"Fichier JSON illisible.","Unexpected format.":"Format inattendu.","Import refused: {0}":"Import refusé : {0}","No known setting in this file.":"Aucun réglage reconnu dans ce fichier.",
+"Import {0} setting(s)?":"Importer {0} réglage(s) ?","Import":"Importer","Import done.":"Import terminé.","Restart needed.":"Redémarrage requis.","Erase for good":"Effacer définitivement","Cancelled.":"Annulé.",
+"Settings erased. The device restarts in setup mode: connect the phone to the open network “NE356-XXXX-setup”, then reload the page.":"Réglages effacés. Le boîtier redémarre en mode installation : connectez le téléphone au réseau ouvert « NE356-XXXX-setup », puis rechargez la page.",
+"Factory reset done: the device is in setup mode.":"Remise à zéro terminée : le boîtier est en mode installation.","Factory reset done. Connect the phone to the open network “NE356-XXXX-setup”, then reload the page.":"Remise à zéro faite. Connectez le téléphone au réseau ouvert « NE356-XXXX-setup », puis rechargez la page.",
+"Device fallback network":"Réseau de secours du boîtier","Opens only if the chosen Wi-Fi does not answer (20 s after start): keep this password.":"S'ouvre seulement si le Wi-Fi choisi ne répond pas (20 s après le démarrage) : gardez ce mot de passe.",
+"empty or 8 to 63 characters":"vide ou 8 à 63 caractères","the two passwords differ":"les deux mots de passe diffèrent","choose a real password":"choisissez un vrai mot de passe",
+"The device restarts and joins “{0}”. Connect the phone to this network, then open http://{1}.local (or the device IP address shown by your router). If it cannot connect, the fallback network “{2}” opens after 20 s, with the chosen password (page: http://192.168.4.1).":"Le boîtier redémarre et rejoint « {0} ». Connectez le téléphone à ce réseau, puis ouvrez http://{1}.local (ou l'adresse IP du boîtier indiquée par la box). S'il n'arrive pas à se connecter, le réseau de secours « {2} » s'ouvre au bout de 20 s, avec le mot de passe choisi (page : http://192.168.4.1).",
+"The device restarts (about 5 s). Connect the phone to the network “{0}” with the chosen password, then reload the page (http://192.168.4.1).":"Le boîtier redémarre (environ 5 s). Connectez le téléphone au réseau « {0} » avec le mot de passe choisi, puis rechargez la page (http://192.168.4.1).",
+// settings hints sent by the firmware (PatchResult.hint)
+"1 to 32 characters":"1 à 32 caractères","8 to 63 characters":"8 à 63 caractères","always or fallback":"always ou fallback","0 to 32 characters":"0 à 32 caractères","0 or 8 to 63 characters":"0 ou 8 à 63 caractères","1 to 24 characters among a-z, 0-9 and -":"1 à 24 caractères parmi a-z, 0-9 et -",
+"true or false":"vrai ou faux","1 to 20 characters":"1 à 20 caractères","integer from 100 to 10000":"entier de 100 à 10000","integer from 30 to 3600":"entier de 30 à 3600","off, activity or status":"off, activity ou status","integer from -20 to 20":"entier de -20 à 20","lead, agm or lithium":"lead, agm ou lithium","integer from 0 (never) to 1440":"entier de 0 (jamais) à 1440"};
+const LANG=(()=>{let l=null;try{l=localStorage.getItem('ne356_lang')}catch(e){}return l==='fr'||l==='en'?l:/^fr\b/i.test(navigator.language||'')?'fr':'en'})(),LOC=LANG==='fr'?'fr-FR':'en-GB',SEP=LANG==='fr'?' : ':': ';
+function t(s,...a){const r=LANG==='fr'&&FR[s]||s;return a.length?r.replace(/\{(\d)\}/g,(m,i)=>a[i]):r}
+(function(){document.documentElement.lang=LANG;const sel=document.getElementById('lang');sel.value=LANG;
+  sel.onchange=()=>{try{localStorage.setItem('ne356_lang',sel.value)}catch(e){}location.reload()};
+  if(LANG!=='fr')return;document.title=t(document.title);
+  // Static HTML only: runs once, before anything (SSID, host name…) is written into the page.
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for(let n;(n=w.nextNode());){const s=n.nodeValue.trim();if(s&&FR[s]&&!n.parentElement.closest('code,script'))n.nodeValue=n.nodeValue.replace(s,()=>FR[s])}
+  for(const e of document.querySelectorAll('[aria-label]')){const v=e.getAttribute('aria-label');if(FR[v])e.setAttribute('aria-label',FR[v])}})();
+
+// ---------- helpers ----------
+const $=i=>document.getElementById(i),
+  txt=(i,s)=>{$(i).textContent=s},
+  esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+  hx=n=>(n&255).toString(16).toUpperCase().padStart(2,'0'),
+  p2=n=>String(n).padStart(2,'0'),
+  sleep=ms=>new Promise(r=>setTimeout(r,ms)),
+  nf=(v,d=1)=>v.toLocaleString(LOC,{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}),
+  fT=(d,ms)=>p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())+(ms?(LANG==='fr'?',':'.')+String(d.getMilliseconds()).padStart(3,'0'):''),
+  fD=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),
+  enc=s=>new TextEncoder().encode(s),
+  blen=s=>enc(s).length,
+  b64=s=>btoa(String.fromCharCode(...enc(s))),
+  bytes=h=>String(h||'').split(/\s+/).filter(Boolean).map(x=>parseInt(x,16)),
+  stamp=()=>{const d=new Date();return fD(d).replace(/-/g,'')+'-'+p2(d.getHours())+p2(d.getMinutes())};
+
+const S={tab:'dash',fails:0,up:null,off:null,st:null,info:null,busy:0,smp:[],chem:{b1:'agm',b2:'agm'},set:null,dirty:0};
+try{Object.assign(S.chem,JSON.parse(localStorage.getItem('ne356_chem')||'{}'))}catch(e){}
+
+// Device uptime (ms) -> local wall clock. uptime_ms and t_ms are 32-bit millis() (wrap after 49.7 days),
+// frame t_us is 64-bit: the signed 32-bit difference to the last uptime is right on both sides of a wrap.
+const w32=d=>{d%=4294967296;return d>=2147483648?d-4294967296:d<-2147483648?d+4294967296:d};
+const wall=t=>new Date(S.up==null?Date.now()+t:S.off+S.up+w32(t-S.up));
+function fWall(t,ms){const d=wall(t),n=new Date();return(d.toDateString()===n.toDateString()?'':p2(d.getDate())+'/'+p2(d.getMonth()+1)+' ')+fT(d,ms)}
+function fAge(ms){return ms<60000?nf(ms/1000,1)+' s':ms<3600000?Math.round(ms/60000)+' min':nf(ms/3600000,1)+' h'}
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+
+// ---------- domain (pure) ----------
+const CUR={lead:[[118,0],[120,25],[122,50],[124,75],[127,100]],lithium:[[120,0],[128,10],[130,20],[132,50],[133,70],[134,90],[136,100]]};
+// Resting state of charge from decivolts; null = above the curve (charging).
+function batPct(dv,chem){const li=chem==='lithium',c=CUR[li?'lithium':'lead'];if(dv>(li?136:133))return null;if(dv<=c[0][0])return 0;
+  for(let i=1;i<c.length;i++)if(dv<=c[i][0]){const[a,pa]=c[i-1],[b,pb]=c[i];return Math.round(pa+(pb-pa)*(dv-a)/(b-a))}return 100}
+const CHEM=[['agm','AGM'],['lead',t('Lead-acid (flooded, gel)')],['lithium','Lithium LiFePO4']];
+// The floor lamp (0x80) is shown, never commanded: its own button and the doors drive it.
+const OUT=[[1,t('Interior light')],[2,t('Exterior light')],[4,t('Water pump')],[8,t('AUX (12 V/USB sockets, fridge)')],[128,t('Floor lamp')]];
+const MASK=[[1,t('interior light')],[2,t('exterior light')],[4,t('water pump')],[8,t('AUX (12 V/USB sockets, fridge)')],[128,t('floor lamp')],[64,t('unknown (0x40)')],[16,'bit 0x10'],[32,'bit 0x20']];
+const maskNames=m=>MASK.filter(x=>m&x[0]).map(x=>x[1]);
+const OUTK={1:'interior',2:'exterior',4:'pump',8:'aux'};
+const WAKE={0:t('power-on or reset'),2:t('woken by the bus'),4:t('woken by the timer')};
+const wakeTxt=a=>WAKE[a]||'cause '+a;
+function evText(e){const a=e.a|0,b=e.b|0;switch(e.type){
+  case'fw_boot':return t('ESP32 start ({0})',wakeTxt(a));
+  case'button':return t('Button: {0}',maskNames(a).join(' + ')||t('mask 0x{0}',hx(a)));
+  case'release':return t('Button released');
+  case'cmd':return t('Command from this device: {0} → {1}: {2}',maskNames(a).join(' + ')||'?',b&256?t('switch on'):t('switch off'),CMDR[b&255]||'?');
+  case'screen_off':return t('Screen off (off command)');
+  case'screen_on':return t('Screen on');
+  case'screen_boot':return t('Screen starting (after its 12 V was cut)');
+  case'screen_standby':return t('Original screen off but active: it sends the off order back to the box');
+  case'bus_lost':return t('Bus silent: no more traffic');
+  case'outputs':{const c=MASK.filter(x=>(a^b)&x[0]).map(x=>x[1]+' '+(b&x[0]?t('on'):t('off')));return t('Outputs: {0}',c.join(', ')||t('unchanged'))}
+  case'water':return t('Fresh water: {0}/4 → {1}/4 ({2} %)',a,b,b*25);
+  case'grey':return b?t('Grey water full!'):t('Grey water: no longer full');
+  case'mains':return b?t('230 V plugged in'):t('230 V unplugged');
+  case'byte4':return t('Byte 4 (temp.?): {0} → {1}',a,b);
+  case'unknown_req':return t('Unknown request: {0}','FF '+hx(a)+' '+hx(b>>8)+' '+hx(b));
+  case'raw_change':return t('Reply: byte {0} → 0x{1} ({2})',a,hx(b),b);
+  case'emu':return t('Emulated screen: {0}',(EMUS[a]||'?')+(b?' ('+(EMUR[b]||'?')+')':''));
+  case'note':return noteText(e)}
+  return String(e.type)+' ('+a+', '+b+')'}
+// Journal notes of the firmware: code + argument (NoteCode, ne356_model.h).
+const NOTES={text:'{0}',settings_saved:t('Settings saved'),settings_reboot:t('Settings saved, restart needed'),reboot:t('Restart requested'),factory_reset:t('Settings reset to defaults'),
+  command:t('Command: {0}'),command_wake:t('Command: {0} (wake)'),emu_wake:t('Emulated screen: wake requested'),emu_sleep:t('Emulated screen: sleep requested'),setup_done:t('Setup done, restarting'),
+  ota_start:t('OTA: receiving'),ota_failed:t('OTA failed: {0}'),ota_ok:t('OTA done, restarting'),wifi_ap_failed:t('Wi-Fi: access point failed'),wifi_setup:t('Wi-Fi: setup, open network'),
+  wifi_ap:t('Wi-Fi: access point {0}'),wifi_up:t('Wi-Fi: connected {0}'),wifi_down:t('Wi-Fi: disconnected'),relay_open:t('Relay: original screen isolated'),relay_closed:t('Relay: original screen reconnected')};
+function noteText(e){const f=NOTES[e.note];if(!f)return e.msg||t('Device note');let a=String(e.arg||'');
+  if(e.note==='command'||e.note==='command_wake'){const[o,s]=a.split(' '),m=+Object.keys(OUTK).find(k=>OUTK[k]===o);
+    if(m)a=OUT.find(x=>x[0]===m)[1]+' → '+(s==='on'?t('switch on'):t('switch off'))}
+  else if(e.note==='ota_failed')a=ERRS[a]||a;
+  return f.replace('{0}',()=>a)}
+const EMUS=[t('stopped'),t('listening to the bus before sending'),t('waking the box'),t('active, this device is master'),t('going to sleep')];
+const EMUR=['',t('sleep after the idle delay'),t('sleep requested'),t('the original screen talks on the bus: this device steps back'),t('garbled frames on the bus'),t('the box does not answer'),t('bus never free'),t('line idle at 0 (A/B swapped?)'),t('restart'),t('option disabled'),t('original screen switched back on: it takes over')];
+const EMUK=['none','idle','user','screen','noise','no_reply','busy_line','line_low','reboot','disabled','handover'];
+const CMDR={2:t('done'),3:t('no slot, nothing sent'),4:t('no reply from the box'),5:t('refused by the box'),6:t('unexpected effect on other outputs')};
+const GRP={emu:'scr',cmd:'btn',button:'btn',release:'btn',outputs:'out',screen_off:'scr',screen_on:'scr',screen_boot:'scr',screen_standby:'scr',bus_lost:'scr',water:'sen',grey:'sen',mains:'sen',byte4:'sen',unknown_req:'unk',raw_change:'unk',fw_boot:'sys',note:'sys'};
+const GRPN={btn:t('Button'),out:t('Outputs'),scr:t('Screen'),sen:t('Sensor'),unk:t('Unknown'),sys:t('System')};
+const BUS={active:[t('Bus active'),'ok'],boot:[t('Screen starting'),'warn'],off:[t('Screen off'),'idle'],standby:[t('Screen in standby (active)'),'warn'],silent:[t('Bus silent'),'bad']};
+function busHelp(st){switch(st.bus){
+  case'active':return st.screen==='emulated'?t('This device emulates the screen and polls the box.'):t('Normal traffic: the screen polls the box.');
+  case'boot':return t('The screen is restarting (after its 12 V was cut).');
+  case'off':return t('Screen switched off by its button: no traffic, this is normal.');
+  case'standby':return t('Original screen off, but it still polls the box and sends it the off order every ~0.45 s: outputs cut. Switch the screen on, or wait until it goes quiet.')+' '+(st.emu&&st.emu.iso?t('With the isolation, “Wake” disconnects it and emulates the screen.'):t('Commands and the emulated screen are impossible while it talks.'));
+  case'silent':return st.rx_idle_level===0?t('Line idle at 0: A and B probably swapped, to check.'):
+    st.counters&&st.counters.bytes===0?t('No byte received: screen off, or wiring to check (TX-O → GPIO32, RTS → GND, VCC → 3V, ground, A/B).'):t('No traffic: screen off or unplugged?')}
+  return''}
+
+// Settings schema: key, label, type (s=str p=password i=int b=bool e=enum), group, params, hint.
+const GR=[t('Wi-Fi: join an existing network'),t('Device access point'),'Bluetooth (BLE)',t('Deep sleep'),t('LED'),'Batteries',t('Admin password'),t('Box control (writing on the bus)')];
+const F=[
+ ['sta_ssid',t('Network name (SSID)'),'s',0,[0,32],t('Empty = Wi-Fi connection off. 32 characters at most.')],
+ ['sta_pass',t('Network password'),'p',0,[8,63],t('Empty = unchanged. Otherwise 8 to 63 characters.')],
+ ['ap_ssid',t('Access point name'),'s',1,[1,32],t('1 to 32 characters.')],
+ ['ap_pass',t('Access point password'),'p',1,[8,63],t('Empty = unchanged. Otherwise 8 to 63 characters.')],
+ ['ap_mode','Activation','e',1,[['always',t('Always on')],['fallback',t('Fallback: only if the Wi-Fi is not connected after 20 s')]],''],
+ ['hostname',t('Host name'),'s',1,[1,24,/^[a-z0-9-]+$/],t('1 to 24 characters: a-z, 0-9 and hyphen. Address: name.local')],
+ ['ble_on',t('BLE advertising on'),'b',2],
+ ['ble_name',t('BLE name'),'s',2,[1,20],t('1 to 20 characters.')],
+ ['ble_interval_ms',t('Advertising interval (ms)'),'i',2,[100,10000],t('100 to 10000 ms.')],
+ ['sleep_on',t('Sleep when the bus is inactive'),'b',3,0,t('Only with no Wi-Fi client nor request for 5 min. Woken by the bus.')],
+ ['sleep_idle_s',t('Delay before sleep (s)'),'i',3,[30,3600],t('30 to 3600 s, bus off or silent.')],
+ ['led_mode',t('LED mode'),'e',4,[['off',t('Off')],['activity',t('Activity (flash on each reply)')],['status',t('Bus status')]],''],
+ ['b1_cal_dv',t('B1 correction (tenths of a volt)'),'i',5,[-20,20],t('−20 to +20 (−2.0 to +2.0 V), added to the reading.')],
+ ['b1_chem',t('B1 battery type (engine)'),'e',5,CHEM,t('Used to estimate the % of charge.')],
+ ['b2_cal_dv',t('B2 correction (tenths of a volt)'),'i',5,[-20,20],t('−20 to +20 (−2.0 to +2.0 V), added to the reading.')],
+ ['b2_chem',t('B2 battery type (leisure)'),'e',5,CHEM,t('Used to estimate the % of charge.')],
+ ['admin_pass',t('New admin password'),'p',6,[0,32],t('Empty = unchanged. 32 characters at most. Protects the changes (user “admin”).')],
+ ['write_on',t('Allow output commands'),'b',7,0,t('Lights, pump and AUX from the dashboard, screen on (or emulated, see below). Wiring: RX-I → 33, RTS → 25 with 10 kΩ to GND. Admin password required.')],
+ ['write_emu',t('Emulate the screen when it is off'),'b',7,0,t('Original screen off, a command (or “Wake”) makes this device the bus master: it first listens 2.5 s, polls the box like the screen, then puts it back to sleep. It steps back as soon as the original screen is switched on again. Experimental.')],
+ ['emu_sleep_min',t('Emulated screen sleep (min)'),'i',7,[0,1440],t('With no action for this delay, this device sends the screen-off command: outputs cut and remembered. 0 = never (mind the battery). 0 to 1440.')],
+ ['emu_isolate',t('Isolate the original screen during emulation (relay)'),'b',7,0,t('A relay (GPIO26, closed at rest) disconnects the screen A and B during emulation: switched off, the screen shuts the box down as soon as it hears the bus. A second receiver (GPIO27) watches the screen: switched on by its button, it takes over at once. Wiring: CABLAGE.md.')],
+ ['relay_low',t('Relay active low'),'b',7,0,t('Checked: relay module that pulls in when its input is at 0 V. Unchecked: relay driven by a transistor (3.3 V = pulled in).')]];
+const RB=['write_on','write_emu','emu_isolate','relay_low','ap_ssid','ap_pass','ap_mode','sta_ssid','sta_pass','hostname','ble_on','ble_name'];
+const FK=Object.fromEntries(F.map(f=>[f[0],f]));
+// Saved passwords that a checkbox can clear (sends "-").
+const CLR={sta_pass:'s_sta_clear',admin_pass:'s_admin_clear'};
+// Client-side validation, mirrors SPEC section 3. Returns '' when valid.
+function vErr(f,v){const[k,,ty,,p]=f;
+  if(ty==='s'||ty==='p'){if(ty==='p'&&v==='')return'';if(CLR[k]&&v==='-')return t('use the “Delete” box');
+    const n=blen(v);if(n<p[0]||n>p[1])return p[0]?t('{0} to {1} characters',p[0],p[1]):t('{0} characters at most',p[1]);
+    if(p[2]&&!p[2].test(v))return t('allowed characters: a-z, 0-9 and -')}
+  if(ty==='i'){if(!/^-?\d+$/.test(String(v).trim()))return t('integer expected');const x=+v;if(x<p[0]||x>p[1])return t('between {0} and {1}',p[0],p[1])}
+  if(ty==='e'&&!p.some(o=>o[0]===v))return t('value not recognised');
+  return''}
+
+// ---------- HTTP ----------
+// All requests go through one queue: the ESP32 WebServer handles one client at a time.
+const AK='ne356_auth';let qTail=Promise.resolve();
+function raw(path,o){const run=async()=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),o.to||6000),hd={},a=sessionStorage.getItem(AK);
+    if(o.body!==undefined)hd['Content-Type']='application/json';if(a)hd.Authorization='Basic '+a;
+    try{const r=await fetch(path,{method:o.method||(o.body!==undefined?'POST':'GET'),headers:hd,body:o.body===undefined?undefined:JSON.stringify(o.body),signal:ac.signal,credentials:'omit',cache:'no-store'});
+      const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}return{s:r.status,j}}finally{clearTimeout(tm)}};
+  const p=qTail.then(run,run);qTail=p.catch(()=>{});return p}
+// Returns parsed JSON (GET errors such as 503 throw; POST 4xx bodies are returned). On 401: asks the admin password (HTML dialog), stores it in sessionStorage, retries.
+async function api(path,o={}){for(let i=0;;i++){const r=await raw(path,o);
+  if(r.s!==401){if(!r.j||r.s>=400&&o.body===undefined)throw new Error('HTTP '+r.s);return r.j}
+  sessionStorage.removeItem(AK);if(o.quiet)throw new Error('auth');
+  const pw=await askPass(i?t('Wrong password, try again.'):t('This operation is protected by the admin password.'));
+  if(pw===null)throw new Error('auth');sessionStorage.setItem(AK,b64('admin:'+pw))}}
+const errMsg=e=>e&&e.message==='auth'?t('password required'):e&&e.name==='AbortError'?t('no answer'):t('communication error');
+// Error bodies: {"ok":false,"error":"<English>","code":"<id>"} (+ field/hint for settings, detail for OTA).
+const ERRS={bad_content_type:t('wrong content type'),auth_required:t('password required'),no_memory:t('device out of memory'),too_long:t('response too long'),not_found:t('not found'),
+  bad_origin:t('origin refused'),setup_first:t('finish the setup first'),flash_write:t('cannot write to flash'),confirm_required:t('confirmation required'),write_disabled:t('box control is off (Settings)'),
+  bad_request:t('invalid request'),busy:t('a command is already running'),too_soon:t('wait one second between two commands'),
+  screen_standby:t('original screen in standby: it keeps sending the off order to the box (switch the screen on)'),bus_inactive:t('screen off or bus inactive'),emu_disabled:t('emulated screen is off (Settings)'),
+  ota_running:t('update in progress'),screen_on:t('original screen is on: nothing to emulate'),screen_talking:t('the original screen talks on the bus: cannot emulate'),emu_stopping:t('going to sleep, try again'),
+  emu_inactive:t('the emulated screen is not running'),setup_done:t('setup already done'),ota_no_file:t('no file received'),ota_bad_magic:t('invalid file (magic byte 0xE9 missing)'),ota_begin:t('cannot start the update'),
+  ota_write:t('write failed'),ota_empty:t('empty file'),ota_verify:t('verification failed'),ota_aborted:t('transfer interrupted'),bad_json:t('invalid JSON'),need_admin_pass:t('set an admin password first'),
+  need_write_on:t('enable box control first (write_on)'),need_write_emu:t('enable the emulated screen first (write_emu)'),required:t('required')};
+// Failed command results ("result" of /api/output).
+const CMDE={pending:t('no result in time, see the Log'),no_window:t('no free slot on the bus (or the box did not wake up): nothing was sent'),no_reply:t('the box did not answer (wiring: RX-I to 33 and RTS to 25?)'),
+  not_applied:t('the box answered but the output did not change'),side_effect:t('unexpected effect on other outputs')};
+const fieldErr=r=>r.code==='bad_value'?t(r.hint||''):ERRS[r.code]||r.error||t('refused');
+function apiErr(r){if(!r)return t('refused');
+  if(r.field){const f=FK[r.field];return t('{0}: {1}',f?f[1]:r.field,fieldErr(r))}
+  return(ERRS[r.code]||r.error||t('refused'))+(r.detail?' ('+r.detail+')':'')}
+
+// ---------- dialogs (never native confirm/alert/prompt) ----------
+function modal(d){d.returnValue='';d.showModal();return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue),{once:true}))}
+let passP=null;
+function askPass(msg){if(passP)return passP;txt('aMsg',msg);$('aPass').value='';
+  return passP=modal($('dAuth')).then(v=>{passP=null;return v==='ok'?$('aPass').value:null})}
+async function ask(ti,m,ok){txt('qT',ti);txt('qM',m);txt('qOk',ok||'OK');return await modal($('dAsk'))==='ok'}
+
+// ---------- scheduler (sequential polling, paused when hidden or busy) ----------
+const tasks=[];
+function task(ms,cond,fn){const k={ms,cond,fn,n:0,b:0};tasks.push(k);return k}
+setInterval(()=>{if(document.hidden||S.busy)return;const n=Date.now();
+  for(const k of tasks)if(!k.b&&n>=k.n&&k.cond()){k.b=1;Promise.resolve().then(k.fn).catch(e=>console.warn(e)).finally(()=>{k.b=0;k.n=Date.now()+k.ms})}},200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tasks.forEach(k=>k.n=0)});
+
+function pill(tx,c){const e=$('conn');e.textContent=tx;e.className='pill '+c}
+function setOnline(ok){document.body.classList.toggle('off',!ok);$('offBar').hidden=ok;if(!ok)pill(t('Disconnected'),'bad')}
+
+const tState=task(1000,()=>!live(),async()=>{let st;
+  try{st=await api('/api/state',{quiet:1,to:3000})}catch(e){if(++S.fails>=3)setOnline(false);return}
+  S.fails=0;setOnline(true);onState(st)});
+function onState(st){
+  // Uptime went back: a restart, unless millis() just wrapped (2^32 ms).
+  if(S.up!==null&&st.uptime_ms+1500<S.up&&!(S.up>4294867296&&st.uptime_ms<100000))onReboot();
+  S.up=st.uptime_ms;S.off=Date.now()-st.uptime_ms;S.st=st;
+  const now=Date.now();S.smp.push({t:now,c:st.counters||{}});while(S.smp.length>2&&(S.smp[0].t<now-10500||S.smp.length>40))S.smp.shift();
+  const b=BUS[st.bus]||[st.bus,'idle'];pill(b[0],b[1]);
+  if(S.tab==='dash')renderDash();else if(S.tab==='diag')renderDiag()}
+// The device restarted (uptime went backwards): reset every cursor and derived state.
+function onReboot(){EV.since=null;EV.list=[];$('lList').textContent='';$('lEmpty').hidden=false;resetFr();S.smp=[];setRb(false);HI.d=null;tHist.n=0;tInfo.n=0;S.info=null}
+
+// ---------- dashboard ----------
+$('dOut').innerHTML=OUT.map(o=>`<li data-m="${o[0]}">${esc(o[1])} <small>—</small>${OUTK[o[0]]?'<button type="button" hidden></button>':''}</li>`).join('');
+function bat(n,st,v){const dv=st['b'+n+'_dv'],ch=S.chem['b'+n],bar=$('dB'+n+'bar');
+  if(!v){txt('dB'+n,'—');txt('dB'+n+'p','');bar.style.width='0';return}
+  const p=batPct(dv,ch),cn=(CHEM.find(c=>c[0]===ch)||CHEM[0])[1];
+  txt('dB'+n,nf(dv/10)+' V');
+  txt('dB'+n+'p',(p===null?t('charging'):t('{0} % (resting estimate)',p))+' · '+cn+' · '+t('raw {0}',st['b'+n+'_raw']));
+  bar.style.width=(p===null?100:p)+'%';bar.className=p===null||p>=50?'':p>=25?'w':'b'}
+function renderDash(){const st=S.st;if(!st)return;const v=!!st.valid;$('noData').hidden=v;
+  const b=BUS[st.bus]||[st.bus,'idle'];txt('dBus',b[0]);$('dBus').className='pill '+b[1];txt('dBusHelp',busHelp(st));
+  txt('dAge',v?fAge(st.age_ms):'—');
+  const q=v?st.water_q|0:0;[...$('dWaterG').children].forEach((e,i)=>e.classList.toggle('on',i<q));$('dWaterG').setAttribute('aria-valuenow',q);
+  txt('dWater',v?q+'/4 · '+q*25+' %':'—');
+  $('cGrey').classList.toggle('alert',v&&!!st.grey_full);txt('dGrey',v?(st.grey_full?t('FULL — empty it'):'OK'):'—');
+  bat(1,st,v);bat(2,st,v);
+  txt('dMains',v?(st.mains?t('Plugged in'):t('Not plugged in')):'—');
+  txt('dB4',v?t('{0} (≈ {0} °C?)',st.byte4):'—');
+  const w=!!st.write_on,em=st.emu||{},ea=w&&!!em.allowed,es=em.state||'off',emu=st.screen==='emulated';
+  // Commands go when the box is polled (real screen, or emulation ready), or wake it (emulation allowed, screen off).
+  const act=st.bus==='active'&&(!emu||es==='on'),iso=!!em.iso,wk=ea&&!act&&st.screen!=='real'&&(st.screen!=='standby'||iso)&&es!=='stopping';S.wk=wk&&!emu&&es==='off';
+  $('dOut').classList.toggle('cmd',w);$('roBan').textContent=w?(ea?t('Control on — original screen first; when it is off, this device emulates it on demand'):t('Control on — this device can press the buttons (lights, pump, AUX), screen on only')):t('Read only — this device sends nothing on the bus');$('roBan').classList.toggle('w',w);
+  txt('dOutH',w?(act?t('The buttons act like the screen ones. The floor lamp stays on its own button and the doors.'):wk?t('Screen off: a command first wakes the box (this device emulates the screen).'):st.screen==='standby'&&!iso?t('No command possible: the original screen, off, sends the off order back to the box.'):t('No command possible: the screen must be on (bus active).')):t('Read-only lights: this device controls nothing.'));
+  $('dScr').hidden=!ea;if(ea){const l=em.left_s|0,mm=Math.floor(l/60)+':'+String(l%60).padStart(2,'0'),r=EMUR[EMUK.indexOf(em.reason)]||'';
+    txt('dScrT',st.screen==='real'?t('Original screen on: this device is secondary.'):st.screen==='standby'&&!iso?t('Original screen off but active on the bus (it sends the off order back): no emulation while it talks.'):es==='listen'?t('Listening to the bus before sending…'):es==='waking'?t('Waking the box (remembered outputs restored)…'):es==='on'?t('Screen emulated by this device')+' — '+(em.sleep_s?t('sleep in {0}',mm):t('no automatic sleep'))+(em.relay_open?' — '+t('original screen isolated'):''):es==='stopping'?t('Going to sleep…'):t('Screen off.')+(r?' '+t('Last stop: {0}.',r):''));
+    $('dWake').hidden=!S.wk;$('dKeep').hidden=!(es==='on'&&em.sleep_s);$('dSleep').hidden=!(es==='waking'||es==='on');
+    for(const id of['dWake','dKeep','dSleep'])$(id).disabled=!!S.scrBusy}
+  for(const li of $('dOut').children){const on=v&&(st.outputs&+li.dataset.m);li.classList.toggle('on',!!on);li.querySelector('small').textContent=v?(on?t('on'):t('off'))+(st.bus==='off'||st.bus==='silent'?' '+t('(remembered)'):''):'—';
+    const bt=li.querySelector('button');if(bt){bt.hidden=!w;bt.textContent=on?t('Switch off'):t('Switch on');bt.disabled=!(act&&v||wk)||S.cmdBusy;bt.dataset.on=on?0:1}}}
+const WAKEQ=()=>t('This device will emulate the screen: it first listens to the bus for 2.5 s, then polls the box. The remembered outputs come back on, as when the screen is switched on.')+' '+(S.st&&S.st.emu&&S.st.emu.sleep_s?t('Automatic sleep after {0} min without action.',Math.round(S.st.emu.sleep_s/60)):t('No automatic sleep.'))+' '+t('It steps back if the original screen is switched on again.');
+async function scrAct(action){if(action==='wake'&&!await ask(t('Wake the box?'),WAKEQ(),t('Wake')))return;
+  if(action==='sleep'&&!await ask(t('Go to sleep?'),t('Screen-off command: the box cuts all its outputs (fridge, heating, sockets included) and remembers them.'),t('Sleep')))return;
+  S.scrBusy=1;renderDash();
+  try{const r=await api('/api/screen',{body:{action}});
+    txt('dCmdMsg',!r.ok?t('Emulated screen: failed — {0}',apiErr(r)):action==='wake'?t('Wake requested.'):action==='keep'?t('Sleep postponed.'):t('Sleep requested.'))}
+  catch(err){txt('dCmdMsg',t('Emulated screen: failed — {0}',errMsg(err)))}finally{S.scrBusy=0;tState.n=0;renderDash()}}
+$('dWake').onclick=()=>scrAct('wake');$('dKeep').onclick=()=>scrAct('keep');$('dSleep').onclick=()=>scrAct('sleep');
+// Output command: sets a state (the firmware sends nothing if it is already so).
+$('dOut').onclick=async e=>{const bt=e.target.closest('button');if(!bt||bt.disabled)return;const m=+bt.closest('li').dataset.m,on=bt.dataset.on==='1',name=OUT.find(o=>o[0]===m)[1],msg=s=>txt('dCmdMsg',s);
+  if(m===8&&!on&&!await ask(t('Cut AUX?'),t('The 12 V sockets, USB, fridge and heating will be cut.'),t('Cut')))return;
+  const wake=!!S.wk;if(wake&&!await ask(t('Wake the box?'),WAKEQ(),t('Wake and send')))return;
+  S.cmdBusy=1;renderDash();msg(wake?t('{0}: waking the box, then sending…',name):t('{0}: sending…',name));
+  try{let r=await api('/api/output',{body:{output:OUTK[m],on,async:live()},to:wake?15000:8000});
+    if(r.ok&&r.result==='pending'&&r.id!=null)r=await cmdResult(r.id,r.waking?14000:5000);
+    if(r.ok)msg(r.result==='no_change'?t('{0}: already so, nothing sent.',name):on?t('{0}: on.',name):t('{0}: off.',name));
+    else if(r.result==='side_effect'){const ch=OUT.filter(o=>o[0]!==m&&o[0]<128&&((r.outputs^r.before)&o[0])).map(o=>o[1]+' '+((r.outputs&o[0])?t('on'):t('off')));
+      msg(t('{0}: unexpected effect — {1}. Nothing was retried.',name,ch.join(', ')||t('other outputs changed')))}
+    else msg(t('{0}: failed — {1}',name,CMDE[r.result]||apiErr(r)))}
+  catch(err){msg(t('{0}: failed — {1}',name,errMsg(err)))}finally{S.cmdBusy=0;tState.n=0;renderDash()}};
+
+// ---------- journal ----------
+const EV={since:null,list:[],need:0};
+const tEv=task(2000,()=>S.tab==='log'&&(!live()||EV.need||EV.since==null),async()=>{const r=await api('/api/events'+(EV.since==null?'':'?since='+EV.since),{quiet:1});
+  if(EV.since!=null&&r.next<EV.since){onReboot();return}
+  const a=(r.events||[]).filter(e=>EV.since==null||e.seq>=EV.since);EV.since=Math.max(EV.since||0,r.next);EV.need=0;addEvents(a)});
+// ---------- live stream (SPEC 12): replaces state and journal polling while it flows ----------
+// Polling takes over by itself when nothing arrived for 3.5 s.
+const ES={es:null,last:0,cmd:{},wait:{}};
+const live=()=>!!ES.es&&Date.now()-ES.last<3500;
+function esOpen(){if(ES.es||document.hidden||typeof EventSource==='undefined')return;
+  const es=new EventSource('/api/stream');ES.es=es;
+  const on=(n,f)=>es.addEventListener(n,e=>{if(ES.es!==es)return;ES.last=Date.now();let d;try{d=JSON.parse(e.data)}catch(x){return}f(d)});
+  on('hello',()=>{EV.need=1});
+  on('resync',()=>{EV.need=1});
+  on('state',st=>{S.fails=0;setOnline(true);onState(st)});
+  on('events',r=>{if(EV.since==null)return;addEvents((r.events||[]).filter(e=>e.seq>=EV.since));EV.since=Math.max(EV.since,r.next)});
+  on('cmd',c=>{ES.cmd[c.id]=c;const w=ES.wait[c.id];if(w){delete ES.wait[c.id];w(c)}});
+  es.onerror=()=>{if(es.readyState===2&&ES.es===es)esClose()}}
+function esClose(){if(ES.es){ES.es.close();ES.es=null;ES.last=0}}
+// Result of an async command: from the stream, or a timeout after 5 s.
+function cmdResult(id,ms){return ES.cmd[id]||new Promise(ok=>{ES.wait[id]=ok;
+  setTimeout(()=>{if(ES.wait[id]){delete ES.wait[id];ok({ok:false,result:'pending'})}},ms||5000)})}
+document.addEventListener('visibilitychange',()=>document.hidden?esClose():esOpen());
+task(3000,()=>!ES.es,async()=>esOpen());
+function evRow(e){const li=document.createElement('li'),g=GRP[e.type]||'unk';
+  if(e.type==='grey'&&e.b)li.className='al';
+  li.innerHTML=`<time>${esc(S.off==null?'+'+nf(e.t_ms/1000)+' s':fWall(e.t_ms))}</time><span class="tag">${esc(GRPN[g])}</span>`;li.append(evText(e));return li}
+const evOk=e=>{const f=$('lFilter').value;return f==='all'||(GRP[e.type]||'unk')===f};
+function addEvents(a){if(!a.length)return;const L=$('lList');
+  for(const e of a){EV.list.push(e);if(evOk(e))L.insertBefore(evRow(e),L.firstChild)}
+  if(EV.list.length>500)EV.list.splice(0,EV.list.length-500);
+  while(L.childElementCount>500)L.lastElementChild.remove();$('lEmpty').hidden=!!L.firstChild}
+function renderLog(){const L=$('lList'),fr=document.createDocumentFragment();L.textContent='';
+  for(let i=EV.list.length-1;i>=0;i--)if(evOk(EV.list[i]))fr.append(evRow(EV.list[i]));L.append(fr);$('lEmpty').hidden=!!L.firstChild}
+$('lFilter').onchange=renderLog;
+$('lClear').onclick=()=>{EV.list=[];renderLog()};
+
+// ---------- frames ----------
+const KIND={poll:t('poll'),boot:t('boot'),presence:t('presence'),release:t('release'),screen_off:t('screen off'),button:t('button'),other:t('unknown'),reply:t('reply'),bad:t('rejected')};
+const FRM={since:null,gen:0,pause:0,polls:0,prev:null,lt:null};
+function resetFr(){FRM.gen++;FRM.since=null;FRM.prev=null;FRM.lt=null;$('fList').textContent=''}
+const tFr=task(1000,()=>S.tab==='frames'&&!FRM.pause,async()=>{const g=FRM.gen,since=FRM.since;
+  const r=await api('/api/frames?polls='+FRM.polls+(since==null?'':'&since='+since),{quiet:1});
+  if(g!==FRM.gen)return;
+  if(since!=null&&r.next<since){onReboot();return}
+  const fs=r.frames||[];
+  if(FRM.polls&&since!=null&&fs.length&&fs[0].seq>since)addRow(`<div class="fr gap">${esc(t('… {0} frames lost (512 ring overrun) …',fs[0].seq-since))}</div>`);
+  FRM.since=r.next;for(const f of fs)addFrame(f);
+  const L=$('fList');while(L.childElementCount>500)L.lastElementChild.remove()});
+function addRow(h){const L=$('fList');L.insertAdjacentHTML('afterbegin',h)}
+function addFrame(f){const b=bytes(f.hex),dir=f.dir==='req'||f.dir==='rep'||f.dir==='tx'||f.dir==='scr'?f.dir:'bad';let hs,k=esc(KIND[f.kind]||f.kind||'');
+  if(dir==='rep'){const p=FRM.prev;hs=b.map((x,i)=>p&&p.length===b.length&&p[i]!==x?'<mark>'+hx(x)+'</mark>':hx(x)).join(' ');FRM.prev=b}
+  else hs=b.map(hx).join(' ');
+  if(f.kind==='button'&&b.length>1)k+=esc(SEP+maskNames(b[1]).join(' + '));
+  const tm=f.t_us/1000,dt=FRM.lt==null?'':'+'+nf(Math.max(0,tm-FRM.lt),1)+' ms';FRM.lt=tm;
+  addRow(`<div class="fr ${dir}"><span>${fWall(tm,1)}</span><span class="d">${dir}</span><span class="k">${k}</span><span class="h">${hs}</span><span class="muted" style="margin:0">${dt}</span></div>`)}
+$('fPause').onclick=e=>{FRM.pause^=1;e.currentTarget.setAttribute('aria-pressed',!!FRM.pause);e.currentTarget.textContent=FRM.pause?t('Resume'):'Pause';tFr.n=0};
+$('fPolls').onchange=e=>{FRM.polls=e.target.checked?1:0;resetFr();tFr.n=0};
+$('fClear').onclick=()=>{$('fList').textContent=''};
+
+// ---------- history ----------
+const HI={d:null,h:24,pts:[],i:-1};
+const tHist=task(30000,()=>S.tab==='hist',async()=>{const r=await api('/api/history',{quiet:1,to:20000});r.last_ms=r.now_ms+w32(r.last_ms-r.now_ms);r.off=Date.now()-r.now_ms;HI.d=r;drawHist()});
+function drawHist(){const r=HI.d,svg=$('hSvg');$('hTip').hidden=true;if(!r){txt('hInfo',t('Loading…'));return}
+  const W=Math.max(280,$('hWrap').clientWidth|0),H=W<520?230:290,L=36,R=26,T=10,BB=H-18,PB=BB-36,span=HI.h*3.6e6,t1=Date.now(),t0=t1-span,iv=r.interval_s*1000,n=r.n|0;
+  const pts=[];let lo=1e9,hi=-1e9;const mm={b1:[1e9,-1e9],b2:[1e9,-1e9]};
+  for(let i=0;i<n;i++){const tp=r.off+r.last_ms-(n-1-i)*iv;if(tp<t0)continue;const f=r.flags[i]|0,nd=f&4,p={t:tp,f,w:nd?0:r.water[i]|0,b1:nd?0:r.b1[i]|0,b2:nd?0:r.b2[i]|0};pts.push(p);
+    for(const k of['b1','b2'])if(p[k]>0){lo=Math.min(lo,p[k]);hi=Math.max(hi,p[k]);mm[k][0]=Math.min(mm[k][0],p[k]);mm[k][1]=Math.max(mm[k][1],p[k])}}
+  if(lo>hi){lo=118;hi=132}lo-=2;hi+=2;if(hi-lo<10){const c=(hi+lo)/2;lo=c-5;hi=c+5}
+  const X=tp=>L+(tp-t0)/span*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(PB-T),ys=hi-lo>40?10:hi-lo>16?5:2;let s='';
+  for(let v=Math.ceil(lo/ys)*ys;v<=hi;v+=ys){const y=Y(v).toFixed(1);s+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text x="${L-4}" y="${+y+4}" text-anchor="end">${nf(v/10,ys<10?1:0)}</text>`}
+  const st=HI.h===1?6e5:HI.h===6?3.6e6:1.08e7,tz=new Date().getTimezoneOffset()*6e4;
+  for(let tp=Math.ceil((t0-tz)/st)*st+tz;tp<=t1;tp+=st){const x=X(tp).toFixed(1),d=new Date(tp);s+=`<line class="gl" x1="${x}" x2="${x}" y1="${T}" y2="${BB}"/><text x="${x}" y="${H-4}" text-anchor="middle">${p2(d.getHours())}:${p2(d.getMinutes())}</text>`}
+  const band=(y,h,get,fill,op)=>{let a=null,v0=0;const fl=(e)=>{if(a!==null&&v0){const x=Math.max(L,X(a)),w=Math.max(1,X(e)-x);s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" fill="${fill}" opacity="${op(v0)}"/>`}};
+    for(const p of pts){const v=get(p);if(v!==v0||a===null){fl(p.t-iv/2);a=p.t-iv/2;v0=v}}if(pts.length)fl(Math.min(t1,pts[pts.length-1].t+iv/2))};
+  s+=`<rect x="${L}" y="${PB+6}" width="${W-L-R}" height="10" fill="var(--bd)" opacity=".5"/>`;
+  band(PB+6,10,p=>p.w,'var(--wat)',q=>(.15+q*.2).toFixed(2));band(PB+19,6,p=>p.f&2?1:0,'var(--mai)',()=>1);band(PB+28,6,p=>p.f&1?1:0,'var(--gry)',()=>1);
+  s+=`<text x="${L-4}" y="${PB+15}" text-anchor="end">${esc(t('Water'))}</text><text x="${L-4}" y="${PB+25}" text-anchor="end">230V</text><text x="${L-4}" y="${PB+34}" text-anchor="end">${esc(t('Grey'))}</text>`;
+  const last={};
+  for(const k of['b1','b2']){let d='',pv=null;for(const p of pts){const v=p[k];if(v>0){d+=(pv&&p.t-pv.t<=iv*1.6?'L':'M')+X(p.t).toFixed(1)+','+Y(v).toFixed(1);pv=p;last[k]=p}else pv=null}
+    if(d)s+=`<path class="ln" d="${d}" stroke="var(--${k})"/>`}
+  if(last.b1&&last.b2){let y1=Y(last.b1.b1),y2=Y(last.b2.b2);if(Math.abs(y1-y2)<12){const m=(y1+y2)/2,u=y1<=y2?-6:6;y1=m+u;y2=m-u}last.y1=y1;last.y2=y2}
+  for(const k of['b1','b2'])if(last[k]){const y=last['y'+k[1]]??Y(last[k][k]);s+=`<text x="${Math.min(X(last[k].t)+4,W-R+2).toFixed(1)}" y="${(y+4).toFixed(1)}" style="fill:var(--tx);font-weight:600">${k.toUpperCase()}</text>`}
+  if(!last.b1&&!last.b2)s+=`<text x="${(W+L-R)/2}" y="${(T+PB)/2}" text-anchor="middle">${esc(t('No data yet for this period'))}</text>`;
+  s+=`<g id="hx" visibility="hidden"><line id="hxl" class="gl" y1="${T}" y2="${BB}" style="stroke:var(--mu)"/><circle id="hx1" r="4" fill="var(--b1)" stroke="var(--card)" stroke-width="2"/><circle id="hx2" r="4" fill="var(--b2)" stroke="var(--card)" stroke-width="2"/></g>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=s;Object.assign(HI,{pts,X,Y,W,i:-1});
+  const mt=k=>mm[k][0]>mm[k][1]?t('no data'):t('min {0} V, max {1} V, last {2} V',nf(mm[k][0]/10),nf(mm[k][1]/10),nf(last[k][k]/10));
+  const info=t('Over {0} h — B1: {1} · B2: {2}. One point every {3} s, {4} points in memory.',HI.h,mt('b1'),mt('b2'),r.interval_s,n);
+  txt('hInfo',info);svg.setAttribute('aria-label',t('Voltages B1 and B2.')+' '+info)}
+function showTip(i){const P=HI.pts;if(!P.length)return;i=Math.max(0,Math.min(P.length-1,i));HI.i=i;const p=P[i],x=HI.X(p.t),tp=$('hTip');
+  $('hx').setAttribute('visibility','visible');const l=$('hxl');l.setAttribute('x1',x);l.setAttribute('x2',x);
+  for(const k of['b1','b2']){const c=$('hx'+k[1]);c.setAttribute('cx',x);c.setAttribute('cy',p[k]>0?HI.Y(p[k]):-99)}
+  const v=k=>p[k]>0?nf(p[k]/10)+' V':'—',nd=p.f&4;
+  tp.innerHTML=`<b>${esc(fD(new Date(p.t)).slice(5).split('-').reverse().join('/')+' '+fT(new Date(p.t)))}</b><br>`+(nd?esc(t('No data')):esc(t('B1 engine')+SEP+v('b1'))+'<br>'+esc(t('B2 leisure')+SEP+v('b2'))+'<br>'+esc(t('Water')+SEP+p.w+'/4')+'<br>'+esc('230 V'+SEP+(p.f&2?t('yes'):t('no')))+(p.f&1?'<br><b>'+esc(t('Grey water full'))+'</b>':''));
+  tp.hidden=false;const ww=$('hWrap').clientWidth,px=x/HI.W*ww;tp.style.left=(px+150>ww?Math.max(0,px-150):px+10)+'px'}
+function hideTip(){$('hTip').hidden=true;const g=$('hx');if(g)g.setAttribute('visibility','hidden')}
+function tipAt(ev){const P=HI.pts;if(!P.length)return;const rc=$('hSvg').getBoundingClientRect(),x=(ev.clientX-rc.left)*HI.W/rc.width;let bi=0,bd=1e9;
+  for(let i=0;i<P.length;i++){const d=Math.abs(HI.X(P[i].t)-x);if(d<bd){bd=d;bi=i}}showTip(bi)}
+{const s=$('hSvg');s.addEventListener('pointermove',tipAt);s.addEventListener('pointerdown',tipAt);s.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hideTip()});s.addEventListener('blur',hideTip);
+ s.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1,Home:-1e6,End:1e6}[e.key];if(d){e.preventDefault();showTip((HI.i<0?HI.pts.length-1:HI.i)+d)}})}
+function setRange(h){HI.h=h;for(const b of $('hRange').children)b.setAttribute('aria-pressed',+b.dataset.h===h);drawHist()}
+$('hRange').onclick=e=>{const h=+e.target.dataset.h;if(h)setRange(h)};
+$('hReload').onclick=()=>{tHist.n=0};
+$('hCsv').onclick=()=>{const r=HI.d;if(!r)return;const iv=r.interval_s*1000,n=r.n|0;let s='time;b1_V;b2_V;water_quarters;grey_full;mains_230V;no_data\r\n';
+  for(let i=0;i<n;i++){const d=new Date(r.off+r.last_ms-(n-1-i)*iv),f=r.flags[i]|0,nd=f&4,v=x=>nd||!x?'':nf(x/10);
+    s+=`${fD(d)} ${fT(d)};${v(r.b1[i])};${v(r.b2[i])};${nd?'':r.water[i]};${f&1?1:0};${f&2?1:0};${nd?1:0}\r\n`}
+  download('ne356_history_'+stamp()+'.csv',s,'text/csv;charset=utf-8')};
+let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(S.tab==='hist')drawHist()},200)});
+
+// ---------- diagnostics ----------
+const CNT=[['bytes',t('Bytes received')],['requests',t('Requests')],['replies',t('Replies')],['dropped',t('Rejected bytes')],['orphan',t('Orphan replies (no request)')],['poll',t('Polls')],['presence',t('Presence (FF 40)')],['boot',t('Screen boot')],['release',t('Release')],['button',t('Buttons')],['screen_off',t('Screen-off orders')],['other',t('Unknown requests')]];
+const BYTE={0:t('water'),2:t('grey'),4:t('byte 4'),7:'B1',8:'B2',10:t('outputs'),11:'230 V',14:t('sum')};
+const pct=(a,b)=>b>0?nf(100*a/b,2)+' %':'—';
+function renderDiag(){const st=S.st;if(!st)return;const c=st.counters||{},b=BUS[st.bus]||[st.bus,'idle'];
+  $('gBus').innerHTML=`<span class="pill ${b[1]}">${esc(b[0])}</span>`;txt('gHint',busHelp(st));
+  txt('gIdle',st.rx_idle_level===1?'1 (normal)':st.rx_idle_level===0?t('0 (abnormal: A/B swapped)'):String(st.rx_idle_level));
+  $('gCnt').innerHTML=CNT.map(([k,l])=>`<tr><th scope="row">${esc(l)}</th><td>${(c[k]??'—').toLocaleString(LOC)}</td></tr>`).join('')+
+    `<tr><th scope="row">${esc(t('Error rate (rejected / received bytes)'))}</th><td>${pct(c.dropped,c.bytes)}</td></tr><tr><th scope="row">${esc(t('State changes'))}</th><td>${st.change}</td></tr><tr><th scope="row">${esc(t('Next event / frame numbers'))}</th><td>${st.seq?st.seq.events+' / '+st.seq.frames:'—'}</td></tr>`;
+  const a=S.smp[0],z=S.smp[S.smp.length-1],dt=a&&z?(z.t-a.t)/1000:0,d=k=>(z.c[k]||0)-(a.c[k]||0),r=k=>dt>=1?nf(d(k)/dt,1):'—';
+  $('gRates').innerHTML=[[t('Bytes/s'),r('bytes')],[t('Requests/s'),r('requests')],[t('Replies/s'),r('replies')],[t('Rejected/s'),r('dropped')],[t('Error rate'),dt>=1?pct(d('dropped'),d('bytes')):'—'],[t('Replies / requests'),dt>=1?pct(d('replies'),d('requests')):'—']].map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
+  $('gRaw').innerHTML=bytes(st.raw).map((x,i)=>`<span title="${esc(BYTE[i]||'')}"><small>${i}${BYTE[i]?' '+esc(BYTE[i]):''}</small>${hx(x)}</span>`).join('')||'—'}
+const IL={fw:'Version',build:t('Build'),core:t('Arduino core'),idf:'ESP-IDF',chip:t('Chip'),mac:t('MAC address'),flash_mb:t('Flash (MB)'),sketch_kb:t('Program (KB)'),ota_free_kb:t('OTA space (KB)'),heap_free:t('Free memory (bytes)'),heap_min:t('Minimum free memory'),
+  reset_reason:t('Restart cause'),wake_cause:t('Wake cause'),setup:t('Setup mode'),auth:t('Admin password set'),'wifi.ap_on':t('Access point on'),'wifi.ap_ssid':t('Access point name'),'wifi.ap_ip':t('Access point IP'),'wifi.ap_clients':t('Connected clients'),
+  'wifi.sta_ssid':t('Wi-Fi network'),'wifi.sta_status':t('Wi-Fi status'),'wifi.sta_ip':t('Wi-Fi IP'),'wifi.rssi':t('Wi-Fi signal (dBm)'),'wifi.hostname':t('Host name'),'ble.on':t('BLE on'),'ble.name':t('BLE name'),'ble.interval_ms':t('BLE interval (ms)'),
+  'ble.adv_hex':t('BLE advertising'),'bus_task.stack_free':t('Free stack, bus task'),'bus_task.rx_overflows':t('RX overflows'),'write.on':t('Control active'),'write.setting':t('Control setting'),'write.emu':t('Emulated screen allowed'),
+  'write.tx_pin':t('TX pin'),'write.de_pin':t('DE/RTS pin'),'write.frames_sent':t('Frames sent'),'write.last_result':t('Last command result'),'write.emu_state':t('Emulated screen state'),'write.emu_frames':t('Emulated screen frames'),
+  'write.echo_seen':t('Echoes seen'),'write.tx_errors':t('Send errors'),'write.iso':t('Screen isolation'),'write.relay_pin':t('Relay pin'),'write.scr_rx_pin':t('Screen-side RX pin'),'write.relay_low':t('Relay active low'),
+  'write.relay_open':t('Relay open'),'write.scr_bytes':t('Screen-side bytes'),'write.scr_req':t('Screen-side requests')};
+const STA={disabled:t('disabled'),connecting:t('connecting…'),connected:t('connected'),failed:t('failed')};
+const RST={poweron:t('power-on'),external:t('reset button'),software:t('software restart'),panic:t('crash'),int_wdt:t('watchdog (interrupt)'),task_wdt:t('watchdog (task stuck)'),wdt:t('watchdog'),deepsleep:t('woken from sleep'),brownout:t('supply too low'),sdio:'SDIO',unknown:t('unknown')};
+function fmtV(k,v){if(typeof v==='boolean')return v?t('yes'):t('no');if(k==='wake_cause')return v+' ('+wakeTxt(v)+')';if(k==='wifi.sta_status')return STA[v]||v;if(k==='reset_reason')return RST[v]||v;if(v===''||v==null)return'—';return typeof v==='number'?v.toLocaleString(LOC):String(v)}
+const tInfo=task(5000,()=>S.tab==='diag'||S.tab==='sys'||!S.info,async()=>{S.info=await api('/api/info',{quiet:1});checkSetup();renderInfo()});
+function renderInfo(){const i=S.info;if(!i)return;txt('yFw',i.fw||'—');txt('yBuild',i.build||'—');if(S.tab!=='diag')return;const rows=[];
+  (function fl(o,p){for(const k in o){const v=o[k],kp=p?p+'.'+k:k;if(v&&typeof v==='object'&&!Array.isArray(v))fl(v,kp);else rows.push([kp,v])}})(i,'');
+  $('gInfo').innerHTML=rows.map(([k,v])=>`<tr><th scope="row">${esc(IL[k]||k)}</th><td>${esc(fmtV(k,v))}</td></tr>`).join('');
+  const ov=i.bus_task&&i.bus_task.rx_overflows;$('gOvf').hidden=!ov;if(ov)txt('gOvf',t('{0} receive buffer overflow(s): bytes were lost.',ov));
+  const ad=i.ble&&i.ble.adv_hex,by=bytes(ad);txt('gBle',i.ble&&!i.ble.on?t('BLE off'):ad||'—');
+  $('gBleDec').innerHTML=by.length>=5?`<dt>${esc(t('Company'))}</dt><dd>0x${hx(by[1])}${hx(by[0])}${by[0]===255&&by[1]===255?' (test)':''}</dd><dt>Version</dt><dd>${by[2]}</dd><dt>${esc(t('Status'))}</dt><dd>0x${hx(by[3])}${esc(SEP+([[1,t('bus active')],[2,t('off seen')],[4,t('boot')],[8,t('valid data')]].filter(x=>by[3]&x[0]).map(x=>x[1]).join(', ')||t('none')))}</dd><dt>${esc(t('Counter'))}</dt><dd>${by[4]}</dd><dt>${esc(t('Bytes 0–13'))}</dt><dd class="mono">${by.slice(5).map(hx).join(' ')}</dd>`:''}
+
+// ---------- settings ----------
+function buildForm(){const root=$('sFields');GR.forEach((g,gi)=>{const fs=document.createElement('fieldset');fs.innerHTML='<legend>'+esc(g)+'</legend>';
+  for(const f of F)if(f[3]===gi){const[k,l,ty,,p,hint]=f,id='s_'+k,rb=RB.includes(k)?' <small class="rb">('+esc(t('restart'))+')</small>':'',ad=`aria-describedby="h_${k} e_${k}"`;let h;
+    if(ty==='b')h=`<label class="chk"><input type="checkbox" id="${id}" ${ad}> ${esc(l)}${rb}</label>`;
+    else{h=`<label for="${id}">${esc(l)}${rb}</label>`+(ty==='e'?`<select id="${id}" ${ad}>${p.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select>`:
+      `<input id="${id}" ${ad} ${ty==='p'?'type="password" autocomplete="new-password"':ty==='i'?`type="number" step="1" min="${p[0]}" max="${p[1]}"`:'type="text" autocapitalize="off" autocomplete="off" spellcheck="false"'}>`)}
+    h+=`<small class="hint" id="h_${k}">${esc(hint||'')}</small><small class="err" id="e_${k}"></small>`;
+    const d=document.createElement('div');d.className='f';d.innerHTML=h;fs.append(d);
+    if(k==='sta_pass')d.insertAdjacentHTML('beforeend',`<label class="chk"><input type="checkbox" id="s_sta_clear"> ${esc(t('Delete the saved password (open network)'))}</label>`);
+    if(k==='sta_ssid')d.insertAdjacentHTML('beforeend',`<div class="row" style="margin:6px 0 0"><button type="button" id="sScan">${esc(t('Search networks'))}</button><span id="sScanMsg" class="muted" role="status"></span></div><ul class="nets" id="sNets"></ul>`)}
+  if(gi===6)fs.insertAdjacentHTML('beforeend',`<div class="f"><label class="chk"><input type="checkbox" id="s_admin_clear"> ${esc(t('Delete the current password'))}</label></div>`);
+  root.append(fs)});
+  root.addEventListener('input',e=>{S.dirty=1;const k=e.target.id.slice(2),f=FK[k];if(f&&f[2]!=='b')showErr(k,vErr(f,e.target.value))});
+  root.addEventListener('change',e=>{S.dirty=1;const id=e.target.id,on=e.target.checked;
+    // write_emu needs write_on, emu_isolate needs write_emu (same rules as the firmware).
+    if(id==='s_write_on'&&!on)$('s_write_emu').checked=$('s_emu_isolate').checked=false;
+    if(id==='s_write_emu'&&!on)$('s_emu_isolate').checked=false;
+    if(id==='s_emu_isolate'&&on)$('s_write_emu').checked=true;
+    if((id==='s_write_emu'||id==='s_emu_isolate')&&on)$('s_write_on').checked=true});
+  $('sScan').onclick=scanSettings}
+function showErr(k,m){const el=$('s_'+k);txt('e_'+k,m);if(m)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid')}
+function fillForm(s){for(const[k,,ty]of F){const el=$('s_'+k);showErr(k,'');
+    if(ty==='b')el.checked=!!s[k];else if(ty==='p'){el.value='';el.placeholder=s[k+'_set']?t('set (leave empty to keep it)'):t('not set')}else el.value=s[k]??''}
+  for(const k in CLR){const c=$(CLR[k]);c.checked=false;c.disabled=!s[k+'_set']}S.dirty=0;txt('sMsg','')}
+function setChem(s){if(s.b1_chem)S.chem.b1=s.b1_chem;if(s.b2_chem)S.chem.b2=s.b2_chem;localStorage.setItem('ne356_chem',JSON.stringify(S.chem))}
+async function loadSettings(force){if(S.dirty&&!force)return;try{const s=await api('/api/settings');S.set=s;setChem(s);fillForm(s);$('sForm').hidden=false;$('sLock').hidden=true}
+  catch(e){txt('sLockT',e.message==='auth'?t('The admin password is needed to read the settings.'):t('Cannot read the settings: {0}.',errMsg(e)));$('sLock').hidden=false;$('sForm').hidden=!S.set}}
+$('sRetry').onclick=()=>loadSettings(1);
+// Changed keys only; null if a field is invalid.
+function collect(){const o={};let bad=null;for(const f of F){const[k,,ty]=f,el=$('s_'+k),cur=S.set[k];
+    if(ty==='b'){if(el.checked!==!!cur)o[k]=el.checked;continue}
+    const v=ty==='i'?el.value.trim():el.value,e=vErr(f,v);showErr(k,e);if(e){bad=bad||el;continue}
+    if(ty==='p'){if(v!=='')o[k]=v;continue}const x=ty==='i'?+v:v;if(x!==cur)o[k]=x}
+  for(const k in CLR)if($(CLR[k]).checked){if(o[k]){showErr(k,t('empty this field or uncheck “Delete”'));bad=bad||$('s_'+k)}else o[k]='-'}
+  if(bad){bad.focus();return null}return o}
+// POST a partial settings object; handles the reboot banner and the stored credentials.
+async function postSettings(o){const r=await api('/api/settings',{body:o});
+  if(!r.ok)return r;
+  if('admin_pass' in o){if(o.admin_pass==='-')sessionStorage.removeItem(AK);else sessionStorage.setItem(AK,b64('admin:'+o.admin_pass))}
+  if(r.reboot)setRb(true);
+  if(S.set){for(const k in o)if(FK[k][2]!=='p')S.set[k]=o[k];else S.set[k+'_set']=o[k]!=='-'}
+  setChem(o);if(S.tab==='dash')renderDash();return r}
+$('sForm').onsubmit=async e=>{e.preventDefault();if(!S.set)return;const o=collect();if(!o){txt('sMsg',t('Fix the fields in red.'));return}
+  if(!Object.keys(o).length){txt('sMsg',t('No changes.'));return}
+  const b=$('sSave');b.disabled=true;txt('sMsg',t('Saving…'));
+  try{const r=await postSettings(o);if(r.ok){fillForm(S.set);txt('sMsg',r.reboot?t('Saved. Restart needed.'):t('Saved.'))}
+    else{if(FK[r.field])showErr(r.field,fieldErr(r));txt('sMsg',t('Refused: {0}',apiErr(r)))}}
+  catch(err){txt('sMsg',t('Failed: {0}',errMsg(err)))}finally{b.disabled=false}};
+$('sUndo').onclick=()=>{if(S.set)fillForm(S.set)};
+// Wi-Fi scan into a list of buttons; pick(n) is called with the chosen network.
+async function scan(b,L,msg,pick){b.disabled=true;L.textContent='';txt(msg,t('Searching…'));
+  try{let r,t0=Date.now();for(;;){r=await api('/api/wifi/scan');if(!r.running||Date.now()-t0>20000)break;await sleep(1500)}
+    if(r.running){txt(msg,t('The search did not complete.'));return}
+    const m=new Map;for(const n of r.networks||[])if(n.ssid&&(!m.has(n.ssid)||m.get(n.ssid).rssi<n.rssi))m.set(n.ssid,n);
+    const a=[...m.values()].sort((x,y)=>y.rssi-x.rssi);txt(msg,t('{0} network(s) found. Tap to choose.',a.length));
+    for(const n of a){const li=document.createElement('li'),bt=document.createElement('button'),s1=document.createElement('span'),s2=document.createElement('small');
+      bt.type='button';s1.textContent=n.ssid;s2.className='muted';s2.textContent=(n.rssi>-60?t('strong'):n.rssi>-75?t('medium'):t('weak'))+' · '+n.rssi+' dBm · '+(n.secure?t('protected'):t('open'));
+      bt.append(s1,s2);bt.onclick=()=>pick(n);li.append(bt);L.append(li)}}
+  catch(e){txt(msg,t('Failed: {0}',errMsg(e)))}finally{b.disabled=false}}
+function scanSettings(){scan($('sScan'),$('sNets'),'sScanMsg',n=>{const i=$('s_sta_ssid');i.value=n.ssid;S.dirty=1;showErr('sta_ssid',vErr(FK.sta_ssid,n.ssid));
+  // Open network: a saved password would make the ESP32 require WPA2, so offer to clear it.
+  const c=$('s_sta_clear');c.checked=!n.secure&&!c.disabled;if(n.secure)$('s_sta_pass').focus();else c.focus()})}
+
+// ---------- reboot banner, waiting for the device ----------
+function setRb(on){$('rbBar').hidden=!on;if(on)sessionStorage.setItem('ne356_rb','1');else sessionStorage.removeItem('ne356_rb')}
+setRb(!!sessionStorage.getItem('ne356_rb'));
+// Waits until the device went away (or its uptime dropped) and answers again.
+async function waitBack(label,out){S.busy=1;const up0=S.up,t0=Date.now();let down=0;pill(label,'warn');
+  try{while(Date.now()-t0<120000){await sleep(1500);out&&out(label+' ('+Math.round((Date.now()-t0)/1000)+' s)');let st;
+      try{st=await api('/api/state',{quiet:1,to:2500})}catch(e){down=1;continue}
+      if(down||(up0!=null&&st.uptime_ms<up0)){try{S.info=await api('/api/info',{quiet:1});return S.info}catch(e){down=1}}}
+    return null}
+  finally{S.busy=0;S.fails=0;tasks.forEach(k=>k.n=0)}}
+const NO_BACK=()=>t('The device does not answer. Reconnect the phone to its access point, then reload the page.');
+async function doReboot(out){if(!await ask(t('Restart the device?'),t('The page will reconnect by itself.'),t('Restart')))return;
+  try{const r=await api('/api/reboot',{body:{}});if(!r.ok){out(t('Failed: {0}',apiErr(r)));return}}catch(e){out(t('Failed: {0}',errMsg(e)));return}
+  const i=await waitBack(t('Restarting…'),out);out(!i?NO_BACK():i.fw?t('The device restarted (version {0}).',i.fw):t('The device restarted.'))}
+$('rbNow').onclick=()=>doReboot(m=>txt('yRMsg',m));
+$('yReboot').onclick=()=>doReboot(m=>txt('yRMsg',m));
+
+// ---------- system: OTA ----------
+let otaOk=false;
+$('yFile').onchange=async()=>{const f=$('yFile').files[0],m=s=>txt('yMsg',s);otaOk=false;$('yOta').disabled=true;$('yProg').hidden=true;if(!f){m('');return}
+  if(!/\.bin$/i.test(f.name))return m(t('Choose a .bin file.'));
+  if(/factory/i.test(f.name))return m(t('ne356_factory.bin is for the first flash by cable. For the update, use ne356_ota.bin.'));
+  const b=new Uint8Array(await f.slice(0,1).arrayBuffer());if(b[0]!==0xE9)return m(t('This file is not an ESP32 application (byte 0xE9 missing).'));
+  const fr=S.info&&S.info.ota_free_kb;if(fr&&f.size>fr*1024)return m(t('File too large: {0} KB for {1} KB available.',Math.ceil(f.size/1024),fr));
+  otaOk=true;$('yOta').disabled=false;m(t('{0} — {1} KB, ready.',f.name,Math.ceil(f.size/1024)))};
+$('yOta').onclick=async()=>{const f=$('yFile').files[0],m=s=>txt('yMsg',s),pg=$('yProg'),bt=$('yOta');if(!f||!otaOk)return;
+  if(!await ask(t('Install the update?'),t('{0} ({1} KB). The device will restart at the end.',f.name,Math.ceil(f.size/1024)),t('Install')))return;
+  const before=S.info?S.info.fw+' '+S.info.build:'';
+  // GET /api/settings is protected like the POSTs: validates the password before sending the file.
+  if(S.info&&S.info.auth)try{await api('/api/settings')}catch(e){return m(t('Cancelled: {0}',errMsg(e)))}
+  bt.disabled=true;S.busy=1;pg.hidden=false;pg.value=0;let sent=false;
+  const res=await new Promise(done=>{const x=new XMLHttpRequest(),fd=new FormData(),a=sessionStorage.getItem(AK);fd.append('firmware',f,f.name);
+    x.open('POST','/api/ota');if(a)x.setRequestHeader('Authorization','Basic '+a);x.timeout=300000;
+    x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);pg.value=p;m(t('Sending: {0} %',p))}};
+    x.upload.onload=()=>{sent=true;pg.value=100;m(t('Writing and verifying…'))};
+    x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}done({s:x.status,j})};x.onerror=x.ontimeout=()=>done({s:0});x.send(fd)});
+  S.busy=0;
+  if(res.s===401){sessionStorage.removeItem(AK);bt.disabled=false;return m(t('Password refused. Try again.'))}
+  if(res.j&&!res.j.ok||!res.j&&!sent){bt.disabled=false;return m(t('Failed: {0}',res.j?apiErr(res.j):t('no answer from the device')))}
+  const i=await waitBack(t('Restarting…'),s=>m(t('Update received.')+' '+s));bt.disabled=false;
+  if(!i)return m(NO_BACK());
+  m(t('The device is back: version {0}, built on {1}.',i.fw||'?',i.build||'?')+(before&&before===i.fw+' '+i.build?' '+t('Warning: same version as before.'):''));renderInfo()};
+
+// ---------- system: export / import / factory reset ----------
+$('yExp').onclick=async()=>{const m=s=>txt('yIMsg',s);try{const s=await api('/api/settings'),o={};for(const k in s)if(FK[k]&&FK[k][2]!=='p')o[k]=s[k];
+    download('ne356_settings_'+stamp()+'.json',JSON.stringify(o,null,2)+'\n','application/json');m(t('Settings exported (without passwords).'))}catch(e){m(t('Failed: {0}',errMsg(e)))}};
+$('yImpB').onclick=()=>$('yImp').click();
+$('yImp').onchange=async()=>{const fi=$('yImp').files[0],m=s=>txt('yIMsg',s);$('yImp').value='';if(!fi)return;let j;
+  try{j=JSON.parse(await fi.text())}catch(e){return m(t('Unreadable JSON file.'))}
+  if(!j||typeof j!=='object'||Array.isArray(j))return m(t('Unexpected format.'));
+  const o={},errs=[];for(const f of F){const[k,l,ty]=f;if(!(k in j))continue;const v=j[k];
+    if(ty==='b'){typeof v==='boolean'?o[k]=v:errs.push(l);continue}
+    if(ty==='i'?!Number.isInteger(v):typeof v!=='string'){errs.push(l);continue}
+    if(ty==='p'&&v==='')continue;if(CLR[k]&&v==='-'){o[k]=v;continue}
+    const e=vErr(f,String(v));if(e)errs.push(t('{0}: {1}',l,e));else o[k]=v}
+  if(errs.length)return m(t('Import refused: {0}',errs.join('; ')));
+  const n=Object.keys(o).length;if(!n)return m(t('No known setting in this file.'));
+  if(!await ask(t('Import {0} setting(s)?',n),Object.keys(o).join(', '),t('Import')))return;
+  try{const r=await postSettings(o);if(!r.ok)return m(t('Refused: {0}',apiErr(r)));m(t('Import done.')+(r.reboot?' '+t('Restart needed.'):''));S.dirty=0;if(S.set)loadSettings(1)}catch(e){m(t('Failed: {0}',errMsg(e)))}};
+$('yReset').onclick=async()=>{const d=$('dReset'),g=$('rGo'),tx=$('rTxt'),m=s=>txt('yXMsg',s);$('r1').hidden=false;$('r2').hidden=true;tx.value='';g.textContent=t('Continue');g.disabled=false;
+  g.onclick=e=>{if($('r2').hidden){e.preventDefault();$('r1').hidden=true;$('r2').hidden=false;g.textContent=t('Erase for good');g.disabled=true;tx.focus()}};
+  tx.oninput=()=>{g.disabled=tx.value.trim().toUpperCase()!=='RESET'};
+  if(await modal(d)!=='go'||tx.value.trim().toUpperCase()!=='RESET')return m(t('Cancelled.'));
+  try{const r=await api('/api/factory_reset',{body:{confirm:'RESET'}});if(!r.ok)return m(t('Refused: {0}',apiErr(r)))}catch(e){return m(t('Failed: {0}',errMsg(e)))}
+  sessionStorage.removeItem(AK);setRb(false);S.set=null;$('sForm').hidden=true;
+  m(t('Settings erased. The device restarts in setup mode: connect the phone to the open network “NE356-XXXX-setup”, then reload the page.'));
+  const i=await waitBack(t('Restarting…'));if(i){S.info=i;checkSetup()}m(i?t('Factory reset done: the device is in setup mode.'):t('Factory reset done. Connect the phone to the open network “NE356-XXXX-setup”, then reload the page.'))};
+
+// ---------- first-boot setup (open AP "<name>-setup", POST /api/setup) ----------
+const wMode=()=>document.querySelector('input[name=wMode]:checked').value;
+function checkSetup(){const on=!!(S.info&&S.info.setup);if(on===!!S.setupOn)return;S.setupOn=on;
+  document.querySelector('nav').hidden=on;$('p-setup').hidden=!on;
+  if(on){for(const x of TABS)$('p-'+x).hidden=true;const w=S.info.wifi||{};
+    if(!$('w_ap_ssid').value)$('w_ap_ssid').value=String(w.ap_ssid||'').replace(/-setup$/,'');wModeUi()}
+  else show(S.tab)}
+function wModeUi(){const sta=wMode()==='sta';$('wSta').hidden=!sta;
+  txt('wApL',sta?t('Device fallback network'):t('Device network'));
+  txt('wApH',sta?t('Opens only if the chosen Wi-Fi does not answer (20 s after start): keep this password.'):t('The name and password the phone will use.'))}
+for(const r of document.querySelectorAll('input[name=wMode]'))r.onchange=wModeUi;
+$('wShow').onchange=()=>{for(const i of $('wForm').querySelectorAll('input[id^=w_][type=password],input[id^=w_][data-pw]')){i.dataset.pw=1;i.type=$('wShow').checked?'text':'password'}};
+$('wScan').onclick=()=>scan($('wScan'),$('wNets'),'wScanMsg',n=>{$('w_sta_ssid').value=n.ssid;txt('we_sta_ssid','');if(n.secure)$('w_sta_pass').focus();else{$('w_sta_pass').value='';$('w_ap_ssid').focus()}});
+function wCheck(){const v=k=>$('w_'+k).value,e={},sta=wMode()==='sta',L=(k,a,b,m)=>{const n=blen(v(k));if(n<a||n>b)e[k]=m};
+  if(sta){L('sta_ssid',1,32,t('1 to 32 characters'));const n=blen(v('sta_pass'));if(n&&(n<8||n>63))e.sta_pass=t('empty or 8 to 63 characters')}
+  L('ap_ssid',1,32,t('1 to 32 characters'));L('ap_pass',8,63,t('8 to 63 characters'));
+  if(!e.ap_pass&&v('ap_pass')!==v('ap_pass2'))e.ap_pass2=t('the two passwords differ');
+  L('admin_pass',1,32,t('1 to 32 characters'));if(!e.admin_pass&&v('admin_pass')==='-')e.admin_pass=t('choose a real password');
+  if(!e.admin_pass&&v('admin_pass')!==v('admin_pass2'))e.admin_pass2=t('the two passwords differ');
+  for(const k of['sta_ssid','sta_pass','ap_ssid','ap_pass','ap_pass2','admin_pass','admin_pass2']){txt('we_'+k,e[k]||'');const i=$('w_'+k);if(e[k])i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid')}
+  const k1=Object.keys(e)[0];if(k1){$('w_'+k1).focus();return false}return true}
+$('wForm').onsubmit=async ev=>{ev.preventDefault();if(!wCheck()){txt('wMsg',t('Fix the fields in red.'));return}
+  const v=k=>$('w_'+k).value,sta=wMode()==='sta',o={ap_ssid:v('ap_ssid'),ap_pass:v('ap_pass'),admin_pass:v('admin_pass'),ap_mode:sta?'fallback':'always'};
+  if(sta){o.sta_ssid=v('sta_ssid');if(v('sta_pass'))o.sta_pass=v('sta_pass')}
+  const b=$('wGo');b.disabled=true;txt('wMsg',t('Saving…'));
+  try{const r=await api('/api/setup',{body:o});
+    if(!r.ok){if(r.field&&$('we_'+r.field)){txt('we_'+r.field,fieldErr(r));$('w_'+r.field).focus()}txt('wMsg',t('Refused: {0}',apiErr(r)));return}
+    sessionStorage.setItem(AK,b64('admin:'+o.admin_pass));S.busy=1;$('wForm').hidden=true;$('wDone').hidden=false;
+    const host=(S.info&&S.info.wifi&&S.info.wifi.hostname)||'ne356';
+    txt('wDoneT',sta?t('The device restarts and joins “{0}”. Connect the phone to this network, then open http://{1}.local (or the device IP address shown by your router). If it cannot connect, the fallback network “{2}” opens after 20 s, with the chosen password (page: http://192.168.4.1).',o.sta_ssid,host,o.ap_ssid)
+      :t('The device restarts (about 5 s). Connect the phone to the network “{0}” with the chosen password, then reload the page (http://192.168.4.1).',o.ap_ssid))}
+  catch(e){txt('wMsg',t('Failed: {0}',errMsg(e)))}finally{b.disabled=false}};
+$('wReload').onclick=()=>location.reload();
+
+// ---------- tabs ----------
+const TABS=['dash','hist','log','frames','diag','set','sys'];
+function show(tb,focus){if(S.setupOn)return;if(!TABS.includes(tb))tb='dash';S.tab=tb;
+  for(const x of TABS){const b=$('t-'+x),on=x===tb;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p-'+x).hidden=!on}
+  if(focus)$('t-'+tb).focus();history.replaceState(null,'','#'+tb);hideTip();
+  if(tb==='dash')renderDash();if(tb==='hist'){drawHist();tHist.n=0}if(tb==='log')tEv.n=0;if(tb==='frames')tFr.n=0;if(tb==='diag'){renderDiag();tInfo.n=0}
+  if(tb==='sys'){tInfo.n=0;renderInfo()}if(tb==='set')loadSettings()}
+const nav=document.querySelector('nav');
+nav.onclick=e=>{const b=e.target.closest('[role=tab]');if(b)show(b.id.slice(2))};
+nav.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();show(TABS[(TABS.indexOf(S.tab)+d+TABS.length)%TABS.length],1)};
+
+buildForm();setRange(24);show(location.hash.slice(1));esOpen();
+// Battery chemistry for the % estimate; silent if settings are password-protected (cached value kept).
+api('/api/settings',{quiet:1}).then(s=>{setChem(s);if(S.tab==='dash')renderDash()}).catch(()=>{});
+</script>
+</body>
+</html>
