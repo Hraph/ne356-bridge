@@ -12,3 +12,11 @@ firmware/ne356_web/dist/
 .pio/
 __pycache__/
 .DS_Store
+
+# French working docs: kept local, not published.
+/BOM.md
+/CABLAGE.md
+/PROTOCOLE.md
+/SCHEMA.md
+firmware/ne356_web/README.md
+firmware/ne356_web/SPEC.md
