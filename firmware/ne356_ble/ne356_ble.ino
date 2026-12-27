@@ -12,7 +12,7 @@
 //   A / B -> JP11 pins, A = the wire that is HIGH at idle (measure it)
 //
 // Behaviour:
-//   - decodes requests/replies (see PROTOCOLE.md and ne356_proto.h)
+//   - decodes requests/replies (see PROTOCOL.md and ne356_proto.h)
 //   - advertises the last reply in BLE manufacturer data (company 0xFFFF),
 //     name "NE356" in the scan response; no connection needed
 //   - debug log on USB serial at 115200

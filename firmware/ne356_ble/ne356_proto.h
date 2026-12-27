@@ -1,6 +1,6 @@
 // NE356-RA bus (JP11) frame parser. Pure C++, no Arduino dependency,
 // so the same code runs on the ESP32 and in the host test (firmware/test).
-// Protocol: see PROTOCOLE.md.
+// Protocol: see PROTOCOL.md.
 #pragma once
 #include <stdint.h>
 #include <string.h>
