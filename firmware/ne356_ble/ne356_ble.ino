@@ -9,7 +9,7 @@
 //   module RTS                       -> GND   (receive only)
 //   module RX-I                      -> not connected
 //   module VCC -> 3V, GND -> GND (common with the van ground)
-//   A / B -> JP11 pins, A = the wire that is HIGH at idle (measure it)
+//   A -> JP11 pin 2, B -> JP11 pin 3 (A is high at idle)
 //
 // Behaviour:
 //   - decodes requests/replies (see PROTOCOL.md and ne356_proto.h)

@@ -15,13 +15,11 @@ document: points marked *hypothesis* are not confirmed.
   | Pin | Signal |
   |---|---|
   | 1 | +12 V, permanent (still powered when the screen is off) |
-  | 2 | data (A or B) |
-  | 3 | data (B or A) |
+  | 2 | A (+), high at rest |
+  | 3 | B (−) |
   | 4 | ground |
 
-  Which of pins 2 and 3 is A is **not verified**. One reading suggests pin 2 = A (4.4 V at rest
-  against about 0 V for pin 3). Measure: A is the wire that is high when the bus is idle. If
-  nothing decodes, swap A and B.
+  Note that the NE334 documentation gives the opposite order (2 = B, 3 = A).
 - The screen is the only master. The box only replies, about 3 ms after each request.
 
 ## Frames
@@ -163,12 +161,12 @@ Different on the NE356:
 - normal poll `FF 00 00 C0 BF` (NE185: `FF 00 00 00 FF`);
 - one press frame is enough (NE185: at least two in a row);
 - reply byte order (batteries in 7 and 8, outputs in 10);
+- JP11 data pins: 2 = A, 3 = B (NE334: 2 = B, 3 = A);
 - bit `80` is the floor lamp (the NE185 spec calls it a poll heartbeat);
 - voltage scale: the NE334 formula (raw − 2.7) / 12 misses three of the four points above.
 
 ## Open questions
 
-- JP11 pins 2 and 3: which one is A.
 - Role of `FF 40 00 00 3F`: does the box go to standby if it never gets it?
 - Byte 4 of the reply.
 - The relay that clicks at screen off and on.
