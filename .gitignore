@@ -1,0 +1,14 @@
+# Logic-analyser captures from the author's van: kept local, not published.
+# The tests carry the decoded bytes they need; the simulator falls back to a
+# synthetic bus loop when this folder is missing.
+captures/
+
+# Build output: the page header is generated before each build, and the
+# binaries are published as release assets, not in the history.
+firmware/ne356_web/src/web_index.h
+firmware/ne356_web/dist/
+
+# Build and tool leftovers
+.pio/
+__pycache__/
+.DS_Store
