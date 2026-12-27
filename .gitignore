@@ -12,3 +12,6 @@ firmware/ne356_web/dist/
 .pio/
 __pycache__/
 .DS_Store
+
+# French working docs: kept local, not published.
+raw/
