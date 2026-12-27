@@ -6,7 +6,7 @@
 
 - serves web/index.html (read from disk on every request, not gzipped);
 - implements every endpoint of SPEC.md section 3 with the same JSON shapes;
-- replays the real bus captures (captures/*.csv, decoded with outils/decode.py)
+- replays the real bus captures (captures/*.csv, decoded with tools/decode.py)
   in real time, looping over the files, through a Python port of the
   ne356::Parser of lib/ne356/ne356_proto.h;
 - pre-fills 24 h of synthetic history (the simulated device boots with ~24 h
@@ -43,8 +43,8 @@ PROJECT = os.path.dirname(HERE)                      # firmware/ne356_web
 ROOT = os.path.dirname(os.path.dirname(PROJECT))     # repo root (/w in Docker)
 INDEX = os.path.join(PROJECT, "web", "index.html")
 CAPTURES = os.path.join(ROOT, "captures")
-sys.path.insert(0, os.path.join(ROOT, "outils"))
-import decode  # noqa: E402  (outils/decode.py: load(), decode())
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import decode  # noqa: E402  (tools/decode.py: load(), decode())
 
 PORT = int(os.environ.get("NE356_MOCK_PORT", "8356"))
 FORCE_AP = os.environ.get("NE356_MOCK_AP") == "1"

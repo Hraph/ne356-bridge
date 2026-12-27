@@ -541,7 +541,7 @@ void Model::writeFrames(const FramesSnap& s, JsonOut& j) {
   j.endObj();
 }
 
-// Same layout as outils/decode.py output, readable by firmware/test/test_proto:
+// Same layout as tools/decode.py output, readable by firmware/test/test_proto:
 // "   12.345678 [ 5] FF 00 00 C0 BF", " !" appended to discarded bytes.
 void Model::writeFramesTxt(const FramesSnap& s, Sink sink, void* ctx) {
   JsonOut o(sink, ctx);  // used as a buffered writer only

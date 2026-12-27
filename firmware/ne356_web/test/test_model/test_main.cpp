@@ -1,6 +1,6 @@
 // Host tests (env native) for the NE356 model, parser hook, settings and JSON.
 // Run: firmware/docker/pio.sh test -e native
-// The real bus sequences below are outils/decode.py outputs of captures/*.csv.
+// The real bus sequences below are tools/decode.py outputs of captures/*.csv.
 // Golden JSON outputs are written to test/golden/ (path derived from __FILE__).
 #include <ArduinoJson.h>
 #include <unity.h>

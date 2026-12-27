@@ -1,6 +1,6 @@
 // Host test of ne356_proto.h on the logic-analyser captures.
-// Input: the output of outils/decode.py on stdin ("time [len] hex hex ...").
-//   python3 -I outils/decode.py captures/x.csv | firmware/test/test_proto [--nogap]
+// Input: the output of tools/decode.py on stdin ("time [len] hex hex ...").
+//   python3 -I tools/decode.py captures/x.csv | firmware/test/test_proto [--nogap]
 // --nogap feeds all bytes as one stream, to exercise checksum resync.
 #include <cstdio>
 #include <cstdlib>
